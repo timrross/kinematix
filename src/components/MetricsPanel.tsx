@@ -1,10 +1,14 @@
 /**
- * The metrics panel: featured curve with selectable tabs, a one-line plain
- * English explainer, the live readout, and the summary stat strip. Plots update
- * in lockstep with the linkage view via `highlightIndex`.
+ * The metrics panel: featured curve with selectable tabs, a plain-English
+ * explainer, the live readout, and the summary stat strip. Plots update in
+ * lockstep with the linkage view via `highlightIndex`.
+ *
+ * All prose comes from EXPLAINERS so the vocabulary stays in one place — the
+ * featured metric renders its explainer as body text, the stat strip and the
+ * estimate badge carry theirs as tooltips.
  */
 
-import type { Metrics } from '../kinematics/metrics';
+import { EXPLAINERS, type Metrics } from '../kinematics/metrics';
 import type { Design } from '../kinematics/model';
 import Plot from './Plot';
 import { METRICS, metaFor } from './metricMeta';
@@ -53,7 +57,7 @@ export default function MetricsPanel({ metrics, design, activeMetric, highlightI
       <div className="featured">
         <div className="featured-head">
           <h2 style={{ color: meta.color }}>{meta.label}</h2>
-          {estimated && <span className="estimate-badge" title="Uses default rider/bike estimates — adjust the inputs below.">estimate</span>}
+          {estimated && <span className="estimate-badge" title={EXPLAINERS.estimate}>estimate</span>}
         </div>
         <Plot
           data={data}
@@ -86,8 +90,8 @@ function StatStrip({ metrics }: { metrics: Metrics }) {
     <div className="stat-strip">
       <Stat label="Travel" value={`${metrics.totalTravel.toFixed(0)} mm`} />
       <Stat label="Leverage" value={`${lr0.toFixed(2)} → ${lrN.toFixed(2)}`} />
-      <Stat label="Progressive" value={`${metrics.progressivity.toFixed(0)}%`} hint="how much firmer it gets deep in travel" />
-      <Stat label="Anti-squat @ sag" value={as === null ? '—' : `${as.toFixed(0)}%`} />
+      <Stat label="Progressive" value={`${metrics.progressivity.toFixed(0)}%`} hint={EXPLAINERS.progressivity} />
+      <Stat label="Anti-squat @ sag" value={as === null ? '—' : `${as.toFixed(0)}%`} hint={EXPLAINERS.sag} />
       <Stat label="Max kickback" value={`${Math.abs(kickMax).toFixed(1)}°`} />
     </div>
   );

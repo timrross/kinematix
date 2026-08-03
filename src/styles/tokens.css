@@ -1,0 +1,96 @@
+/* ── Design tokens ────────────────────────────────────────────────────────
+   Design direction: the page is a precision measurement instrument with a live
+   specimen under test, not a generic dark app.
+     · Warm machined-graphite chassis (not blue-black).
+     · A multi-channel oscilloscope colour system — every metric is a channel.
+     · IBM Plex Mono for ALL numerics (instrument digits); Space Grotesk for the
+       engineered display/labels. Mono eyebrows name the panes.
+     · One warm accent only: suspension-oil amber (Kashima gold).
+   Boldness is spent on the instrument identity (annotated linkage drawing +
+   scan-line); everything else stays quiet and hairline-precise. */
+
+:root {
+  /* chassis / surfaces (warm graphite) */
+  --chassis: #131110;
+  --chassis-2: #17140f;
+  --bed: #1d1a15;
+  --bed-2: #232019;
+  --raised: #2a2620;      /* hover/pressed surface */
+  --hair: rgba(236, 231, 221, 0.10);
+  --hair-2: rgba(236, 231, 221, 0.18);
+
+  /* ink — --graphite and --faint are the AA-compliant floors on --bed */
+  --ink: #ece7dd;
+  --graphite: #a49c8e;
+  --faint: #857d6f;
+
+  /* the one accent: suspension oil */
+  --oil: #f2a33c;
+  --oil-press: #ffc06a;
+  --oil-deep: #dd8e2c;
+  --oil-edge: #c47e26;
+  --on-oil: #1c1206;      /* ink that sits on an amber fill */
+
+  /* build mode: a cool blueprint accent, distinct from the warm tune palette */
+  --blueprint: #4db6e6;
+  --blueprint-dim: #2b6f93;
+  --on-blueprint: #04121b;
+
+  /* the mode accent — retargeted to --blueprint inside .app.build */
+  --accent: var(--oil);
+
+  /* oscilloscope channels (each tied to a metric) */
+  --c-leverage: #46d6b4;
+  --c-axle: #ff6f61;
+  --c-as: #6ea8fe;
+  --c-ar: #b98cff;
+  --c-kick: #f2c14e;
+
+  /* linkage drawing */
+  --ground: #6b6253;
+  --frame: #8a8273;
+  --link: #46d6b4;
+  --shock: #f2a33c;
+  --pivot-fixed: #b9b1a2;
+  --pivot-free: #6ea8fe;
+  --ic: #b98cff;
+  --invalid: #ff6257;
+  --warn: #f2c14e;
+  --ok: #46d6b4;
+
+  /* the drawing surfaces — referenced by the SVG text haloes, so they must be
+     tokens: a canvas colour change has to reach every halo in one edit. */
+  --vellum: #15120d;
+  --vellum-build: #0c1521;
+
+  /* spacing scale */
+  --s-1: 4px;
+  --s-2: 6px;
+  --s-3: 9px;
+  --s-4: 12px;
+  --s-5: 14px;
+  --s-6: 18px;
+  --s-7: 24px;
+
+  /* type scale */
+  --t-micro: 9.5px;
+  --t-tiny: 11px;
+  --t-small: 12px;
+  --t-body: 13px;
+  --t-lead: 15px;
+  --t-head: 17px;
+
+  /* the smallest comfortable target for a finger */
+  --touch: 44px;
+
+  --radius: 4px;        /* machined parts have tight radii */
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+
+  --z-sticky: 10;
+  --z-overlay: 30;
+  --z-toast: 50;
+
+  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --display: 'Space Grotesk', ui-sans-serif, system-ui, sans-serif;
+  font-synthesis: none;
+}

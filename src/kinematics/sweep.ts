@@ -51,12 +51,15 @@ export function solveSweep(design: Design, steps = DEFAULT_STEPS): SweepResult {
   const system = buildSystem(design);
 
   if (system.mobility !== 0) {
-    const word = system.mobility > 0 ? 'under-constrained' : 'over-constrained';
+    const m = system.mobility;
+    const message = m > 0
+      ? `Too floppy to work out — nothing holds this shape. It needs ${m === 1 ? 'one more bar' : `${m} more bars`} between pivots. Add ${m === 1 ? 'it' : 'them'} in Build mode.`
+      : `Locked solid — ${-m === 1 ? 'there is one bar' : `there are ${-m} bars`} too many, so nothing can move. Delete ${-m === 1 ? 'one' : 'some'} in Build mode.`;
     return {
       system,
       frames: [],
       structurallyValid: false,
-      structuralMessage: `Linkage is ${word} (mobility ${system.mobility}). A valid mechanism needs exactly one degree of freedom.`,
+      structuralMessage: message,
       fullyConverged: false,
       validFrom: 0,
       validTo: -1,

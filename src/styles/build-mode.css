@@ -1,0 +1,75 @@
+/* ── Build mode: blueprint reskin ─────────────────────────────────────────── */
+.app.build { --accent: var(--blueprint); }
+.app.build .stage { background: #0d1620; }
+.linkage.build {
+  background-color: var(--vellum-build);
+  background-image:
+    linear-gradient(rgba(77, 182, 230, 0.10) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 182, 230, 0.10) 1px, transparent 1px),
+    linear-gradient(rgba(77, 182, 230, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(77, 182, 230, 0.05) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+.app.build .topbar { box-shadow: inset 0 2px 0 rgba(77, 182, 230, 0.35), 0 1px 0 rgba(0, 0, 0, 0.5); }
+/* Inside the blueprint the drawing's text haloes must match the blue canvas. */
+.linkage.build .pivot { stroke: var(--vellum-build); }
+.linkage.build .pivot-label, .linkage.build .banner { stroke: var(--vellum-build); }
+
+/* link rubber-band + anchored pivot + role badges (build) */
+.rubber-band { stroke: var(--blueprint); stroke-width: 2; stroke-dasharray: 6 4; opacity: 0.85; }
+.pivot-anchored { stroke: var(--blueprint); stroke-width: 3; filter: drop-shadow(0 0 7px rgba(77, 182, 230, 0.9)); }
+.role-badge { fill: var(--blueprint); font-family: var(--mono); font-size: 10px; font-weight: 600; letter-spacing: 0.08em; paint-order: stroke; stroke: var(--vellum-build); stroke-width: 4px; }
+.calib-dot { fill: var(--oil); stroke: var(--vellum-build); stroke-width: 2; }
+.calib-label { fill: var(--oil); font-family: var(--mono); font-size: 13px; font-weight: 700; }
+
+/* ── Build toolbar ── */
+.buildbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.mode-toggle { display: inline-flex; border: 1px solid var(--hair-2); border-radius: var(--radius); overflow: hidden; }
+.mode-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  font-family: var(--mono); font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  padding: var(--s-2) var(--s-4); min-height: var(--touch); justify-content: center;
+  background: var(--bed); color: var(--graphite); border: none;
+  transition: background .15s, color .15s;
+}
+/* The caption is what tells a first-timer the difference between the modes. */
+.mode-btn small {
+  font-size: var(--t-micro); letter-spacing: 0.06em; text-transform: none;
+  opacity: 0.85; font-weight: 400; white-space: nowrap;
+}
+.mode-btn + .mode-btn { border-left: 1px solid var(--hair-2); }
+.mode-btn:hover:not(.active) { color: var(--ink); background: var(--raised); }
+.mode-btn.active { background: var(--oil); color: var(--on-oil); font-weight: 600; }
+.mode-btn.build.active { background: var(--blueprint); color: var(--on-blueprint); }
+
+.mode-note {
+  font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.06em;
+  color: var(--faint); text-transform: uppercase; margin: 0;
+}
+
+/* ── Undo / redo ──────────────────────────────────────────────────────────
+   Always on screen (both modes) and finger-sized: on a phone these buttons ARE
+   the undo shortcut. Full --ink glyphs on --bed-2, not decorative hairlines. */
+.undo-group { display: inline-flex; gap: var(--s-1); }
+.hist-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: var(--touch); min-height: var(--touch);
+  background: var(--bed-2); border: 1px solid var(--hair-2);
+  border-radius: var(--radius); color: var(--ink);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.hist-btn:hover:not(:disabled) { background: var(--raised); border-color: var(--accent); color: var(--ink); }
+.hist-btn:active:not(:disabled) { transform: translateY(1px); }
+.hist-btn:disabled { color: var(--faint); border-color: var(--hair); cursor: default; }
+.hist-ico { display: block; }
+
+.tool-palette { display: inline-flex; gap: var(--s-1); }
+.tool-btn {
+  font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.04em;
+  padding: 7px 10px; background: var(--bed-2); border: 1px solid var(--hair-2);
+  border-radius: var(--radius); color: var(--graphite);
+  transition: color .15s, border-color .15s, background .15s;
+}
+.tool-btn:hover:not(:disabled) { color: var(--ink); border-color: var(--blueprint-dim); }
+.tool-btn.active { background: color-mix(in srgb, var(--blueprint) 18%, var(--bed-2)); border-color: var(--blueprint); color: var(--ink); }
+.tool-btn:disabled { opacity: 0.4; cursor: default; }

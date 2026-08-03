@@ -1,0 +1,88 @@
+/* ── Topology panel ── */
+.topology-panel { display: flex; flex-direction: column; gap: var(--s-4); }
+.dof-badge {
+  display: flex; align-items: center; gap: 11px; padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--hair-2); border-radius: var(--radius); background: var(--bed);
+}
+.dof-badge .led { width: 10px; height: 10px; }
+.dof-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.dof-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
+.dof-bad { color: var(--invalid); border-color: color-mix(in srgb, var(--invalid) 45%, transparent); }
+.dof-title { font-family: var(--mono); font-size: 13.5px; font-weight: 600; color: var(--ink); }
+.dof-sub { font-size: 11.5px; color: var(--graphite); margin-top: 2px; line-height: 1.45; }
+
+.notice {
+  margin: 0; padding: var(--s-3) 11px; font-size: var(--t-small); color: var(--on-oil); font-weight: 500;
+  background: var(--warn); border-radius: var(--radius);
+}
+
+/* The active tool's instruction, as text. It used to live only in a `title`
+   tooltip — invisible on every touch device. */
+.tool-hint {
+  margin: 0; padding: var(--s-2) var(--s-3);
+  font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.02em; line-height: 1.4;
+  color: var(--accent); border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
+  border-radius: var(--radius);
+}
+
+.topo-section { background: var(--bed); border: 1px solid var(--hair); border-radius: var(--radius); padding: var(--s-4); }
+.topo-section h3 {
+  margin: 0 0 var(--s-3); font-family: var(--display); font-size: var(--t-small); font-weight: 600;
+  letter-spacing: 0.06em; text-transform: uppercase; color: var(--graphite);
+  display: flex; align-items: center; gap: var(--s-2);
+}
+.topo-section .count { font-family: var(--mono); font-size: var(--t-tiny); color: var(--faint); border: 1px solid var(--hair-2); border-radius: 999px; padding: 0 7px; }
+.muted-note { font-size: var(--t-small); color: var(--graphite); margin: 0; line-height: 1.5; }
+
+.role-name { font-size: var(--t-body); margin-bottom: var(--s-3); }
+.role-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2); }
+.role-grid .btn { font-size: 11.5px; padding: 8px var(--s-3); text-align: left; }
+.role-btn { display: flex; align-items: center; gap: var(--s-2); }
+.role-tick { flex: none; width: 1ch; font-family: var(--mono); color: var(--accent); }
+
+/* Three states must be distinguishable: available, unavailable, and "this is
+   already the pivot's job". The last one is disabled too, so it has to out-rank
+   .btn:disabled rather than inherit its dimming. */
+.role-btn.is-current:disabled {
+  opacity: 1;
+  color: var(--ink);
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 15%, transparent);
+}
+
+.trace-details .collapsible-body { margin-top: var(--s-3); }
+.trace-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.calib-active { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; font-size: var(--t-small); color: var(--blueprint); font-family: var(--mono); }
+.calib-step {
+  flex-direction: column; align-items: stretch; gap: 7px;
+  padding: 11px; border: 1px solid var(--blueprint); border-radius: var(--radius);
+  background: color-mix(in srgb, var(--blueprint) 12%, var(--bed));
+}
+.calib-step strong { color: var(--ink); font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.08em; text-transform: uppercase; }
+.calib-step span { color: var(--ink); font-family: var(--display); font-size: var(--t-body); line-height: 1.4; }
+
+/* No inner scroll: the count in the heading has to match what you can see, and
+   a 190px clipped list with no scrollbar cue silently hid rows. The panel
+   itself scrolls. */
+.topo-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.topo-list li { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) var(--s-2); border-radius: 6px; font-size: 12.5px; }
+.topo-list li.sel { background: color-mix(in srgb, var(--blueprint) 16%, transparent); }
+.list-name { background: none; border: none; color: var(--ink); font: inherit; text-align: left; flex: 1; display: flex; align-items: center; gap: 7px; padding: 0; }
+.list-roles { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 3px; }
+.role-tag {
+  font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.02em; white-space: nowrap;
+  color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  border-radius: 3px; padding: 1px 5px;
+}
+.list-del { background: none; border: none; color: var(--graphite); font-size: var(--t-body); padding: var(--s-2); border-radius: 5px; line-height: 1; }
+.list-del:hover { color: var(--invalid); background: color-mix(in srgb, var(--invalid) 10%, transparent); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.dot.fixed { background: var(--pivot-fixed); }
+.dot.free { background: var(--pivot-free); }
+
+@media (max-width: 979px) {
+  .mode-btn, .tool-btn { min-height: var(--touch); }
+  .role-grid .btn { min-height: var(--touch); }
+  .list-del { min-width: 36px; min-height: 36px; }
+  .list-name { min-height: 36px; }
+}

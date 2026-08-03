@@ -1,0 +1,106 @@
+/* ── App shell + stage layout ──────────────────────────────────────────────
+   The desktop layout is pure flex: no `calc(100vh - <header height>)` anywhere.
+   The header is allowed to wrap (it does, between ~980–1150px) without the
+   stage overflowing the viewport, because nothing hardcodes its height. */
+
+.app { display: flex; flex-direction: column; min-height: 100%; }
+
+.layout { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+.stage {
+  display: flex; flex-direction: column;
+  background: var(--chassis-2);
+  border-bottom: 1px solid var(--hair-2);
+  position: relative;
+  min-width: 0;
+}
+.stage-toolbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: var(--s-3) var(--s-5) var(--s-1); gap: var(--s-4); flex-wrap: wrap;
+}
+.stage-toolbar .check { font-size: var(--t-tiny); font-family: var(--mono); letter-spacing: 0.04em; color: var(--graphite); }
+.stage-toolbar-right { display: flex; align-items: center; gap: var(--s-4); margin-left: auto; }
+
+.zoom-controls { display: inline-flex; border: 1px solid var(--hair-2); border-radius: var(--radius); overflow: hidden; }
+.zoom-btn {
+  font-family: var(--mono); font-size: var(--t-small); padding: 7px 12px; min-width: 34px;
+  background: var(--bed-2); color: var(--graphite); border: none;
+  transition: color .15s, background .15s;
+}
+.zoom-btn + .zoom-btn { border-left: 1px solid var(--hair-2); }
+.zoom-btn:hover { color: var(--ink); background: var(--raised); }
+.zoom-btn.fit { letter-spacing: 0.06em; }
+
+/* ── First-run coach mark ──
+   Sits in the stage's flow directly above the animation bar, so it never covers
+   the drawing it's talking about. It retires on the first successful drag. */
+.hint {
+  display: flex; align-items: center; gap: var(--s-4);
+  margin: 0 var(--s-5); padding: 10px var(--s-4);
+  background: color-mix(in srgb, var(--oil) 10%, var(--bed));
+  border: 1px solid color-mix(in srgb, var(--oil) 42%, transparent);
+  border-radius: var(--radius);
+  opacity: 0; transform: translateY(4px);
+  transition: opacity .35s ease, transform .35s ease;
+}
+.hint-in { opacity: 1; transform: none; }
+.hint-dot {
+  width: 9px; height: 9px; border-radius: 50%; flex: none;
+  background: var(--oil); box-shadow: 0 0 0 0 color-mix(in srgb, var(--oil) 70%, transparent);
+  animation: hint-pulse 2.2s ease-out infinite;
+}
+@keyframes hint-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--oil) 60%, transparent); }
+  70%  { box-shadow: 0 0 0 9px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.hint-text { margin: 0; font-size: var(--t-small); color: var(--ink); line-height: 1.45; flex: 1; }
+.hint-text strong { color: var(--oil); font-weight: 600; }
+.hint-close {
+  flex: none; background: none; border: 1px solid var(--hair-2); color: var(--graphite);
+  font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.06em;
+  padding: 6px 11px; border-radius: var(--radius); min-height: 32px;
+  transition: color .15s, border-color .15s;
+}
+.hint-close:hover { color: var(--ink); border-color: var(--graphite); }
+
+.panel { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); background: var(--chassis); }
+
+.foot {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  font-size: var(--t-tiny); color: var(--graphite); padding: var(--s-1) 2px;
+  font-family: var(--mono); letter-spacing: 0.03em; flex-wrap: wrap;
+}
+.foot a { color: var(--c-leverage); text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+
+/* ── Desktop two-column ── */
+@media (min-width: 980px) {
+  /* The shell owns the viewport; the columns share what's left after the
+     header, whatever height the header happens to be. */
+  .app { height: 100dvh; min-height: 0; overflow: hidden; }
+  .layout { flex-direction: row; }
+  .stage { flex: 1.5; border-bottom: none; border-right: 1px solid var(--hair-2); }
+  /* The SVG is the flexible row: it letterboxes inside whatever height is left
+     (viewBox + preserveAspectRatio do the fitting), so the toolbar and the
+     animation bar are never pushed off-screen. */
+  .linkage { flex: 1 1 auto; min-height: 0; height: 100%; }
+  .panel { flex: 1; max-width: 580px; overflow-y: auto; min-height: 0; }
+}
+@media (min-width: 1500px) { .stage { flex: 1.75; } }
+
+/* ── Handheld ──
+   Fingers, not cursors: every control clears the 44px target floor and the
+   canvas is capped so the readout is never a full scroll away. */
+@media (max-width: 979px) {
+  .stage-toolbar { padding: var(--s-3) var(--s-4) var(--s-2); gap: var(--s-2); }
+  .linkage { max-height: 52vh; }
+  .zoom-btn { min-width: var(--touch); min-height: var(--touch); font-size: var(--t-body); }
+  .panel { padding: var(--s-4); gap: var(--s-4); }
+  .foot { justify-content: center; text-align: center; }
+}
+
+@media (max-width: 560px) {
+  .stage-toolbar { justify-content: flex-start; }
+  .stage-toolbar-right { width: 100%; margin-left: 0; justify-content: space-between; }
+}

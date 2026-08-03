@@ -9,6 +9,7 @@ import { useEffect, useRef } from 'react';
 import { useStore } from './state/store';
 import { useDerived, frameIndexFor } from './state/useDerived';
 import { DEFAULT_STEPS } from './kinematics/sweep';
+import { EXPLAINERS } from './kinematics/metrics';
 import { designFromHash, loadLast } from './persistence/serialize';
 import LinkageView from './components/LinkageView';
 import AnimationBar from './components/AnimationBar';
@@ -18,6 +19,7 @@ import InputsPanel from './components/InputsPanel';
 import TopBar from './components/TopBar';
 import BuildToolbar from './components/BuildToolbar';
 import TopologyPanel from './components/TopologyPanel';
+import FirstRunHint, { useFirstRunHint } from './components/FirstRunHint';
 
 export default function App() {
   const design = useStore((s) => s.design);
@@ -46,6 +48,7 @@ export default function App() {
   } = useStore.getState();
 
   const buildMode = mode === 'build';
+  const { showHint, retire } = useFirstRunHint();
 
   // Restore a design once, on mount: share link wins, then last session.
   useEffect(() => {
@@ -112,7 +115,9 @@ export default function App() {
     : sweep.fullyConverged
       ? 'ok'
       : 'warn';
-  const statusLabel = status === 'bad' ? 'Unsolvable' : status === 'warn' ? 'Binds early' : 'Solved';
+  // Rider language, not solver language: "unsolvable" and "binds" describe the
+  // maths, not what the user just did to their bike.
+  const statusLabel = status === 'bad' ? "Won't move" : status === 'warn' ? 'Jams part-way' : 'It moves';
 
   return (
     <div className={`app ${buildMode ? 'build' : ''}`}>
@@ -130,7 +135,7 @@ export default function App() {
             <BuildToolbar />
             <div className="stage-toolbar-right">
               {!buildMode && (
-                <label className="check">
+                <label className="check" title={EXPLAINERS.instantCentre}>
                   <input type="checkbox" checked={showIC} onChange={(e) => setShowInstantCentre(e.target.checked)} />
                   Instant centre
                 </label>
@@ -162,7 +167,7 @@ export default function App() {
             onMovePoint={updatePoint}
             onDragRearAxle={dragRearAxle}
             onSelect={selectPoint}
-            onGrabStart={() => { setPlaying(false); setAnimPos(0); setDragging(true); }}
+            onGrabStart={() => { setPlaying(false); setAnimPos(0); setDragging(true); retire(); }}
             onGrabEnd={() => setDragging(false)}
             onAddPivot={addPivot}
             onLinkPivots={addLinkBetween}
@@ -172,6 +177,7 @@ export default function App() {
             onCalibrationClick={addCalibrationClick}
             onSetView={setView}
           />
+          {!buildMode && showHint && <FirstRunHint onDismiss={retire} />}
           {!buildMode && (
             <AnimationBar
               playing={playing}
@@ -187,12 +193,12 @@ export default function App() {
         <aside className="panel">
           {buildMode ? (
             <>
-              <span className="eyebrow" style={{ padding: '0 2px' }}>Build</span>
+              <span className="eyebrow">Build · add &amp; remove pivots</span>
               <TopologyPanel design={design} sweep={sweep} />
             </>
           ) : (
             <>
-              <span className="eyebrow" style={{ padding: '0 2px' }}>Readout</span>
+              <span className="eyebrow">What this bike does</span>
               <MetricsPanel
                 metrics={metrics}
                 design={design}
@@ -215,8 +221,8 @@ export default function App() {
           )}
           <InputsPanel design={design} onChange={setMetricInputs} />
           <footer className="foot">
-            <span>Free · open source · no account · works offline.</span>
-            <a href="https://github.com/" target="_blank" rel="noreferrer">Source</a>
+            <span>Free · open source · no account · works offline once loaded.</span>
+            <a href="https://github.com/timrross/kinematix" target="_blank" rel="noreferrer">Source</a>
           </footer>
         </aside>
       </main>

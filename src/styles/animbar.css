@@ -1,0 +1,17 @@
+/* ── Animation bar ── */
+.anim-bar { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--s-5) var(--s-5); }
+.play-btn {
+  flex: none; width: var(--touch); height: var(--touch); border-radius: 50%;
+  background: var(--bed-2); border: 1px solid var(--hair-2);
+  font-size: var(--t-body); display: grid; place-items: center; color: var(--oil);
+  transition: border-color .15s, box-shadow .15s;
+}
+.play-btn:hover { border-color: var(--oil); box-shadow: 0 0 12px rgba(242, 163, 60, 0.25); }
+.scrub { flex: 1; }
+.travel-readout { flex: none; min-width: 110px; text-align: right; color: var(--graphite); font-size: var(--t-small); }
+.travel-readout strong { color: var(--ink); font-size: var(--t-lead); font-weight: 600; }
+
+@media (max-width: 560px) {
+  .anim-bar { padding: var(--s-2) var(--s-4) var(--s-4); gap: var(--s-3); }
+  .travel-readout { min-width: 84px; }
+}

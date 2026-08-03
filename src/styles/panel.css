@@ -1,0 +1,53 @@
+/* ── Readout panel: channel selector, featured curve, stat strip ── */
+.metrics-panel { display: flex; flex-direction: column; gap: var(--s-4); }
+.empty {
+  color: var(--graphite); background: var(--bed); border: 1px dashed var(--hair-2);
+  border-radius: var(--radius); padding: var(--s-6); font-family: var(--mono); font-size: var(--t-body);
+}
+
+/* channel selector */
+.metric-tabs { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.metric-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  background: var(--bed); border: 1px solid var(--hair-2); color: var(--graphite);
+  border-radius: var(--radius); padding: 7px 11px; font-size: 11.5px; font-weight: 500;
+  font-family: var(--mono); letter-spacing: 0.03em; min-height: 34px;
+  transition: color .15s, border-color .15s, background .15s;
+}
+.metric-tab::before {
+  content: ''; width: 7px; height: 7px; border-radius: 50%; flex: none;
+  background: var(--tab-color); opacity: 0.45; transition: opacity .15s, box-shadow .15s;
+}
+.metric-tab:hover { color: var(--ink); }
+.metric-tab.active {
+  color: var(--ink); border-color: color-mix(in srgb, var(--tab-color) 55%, transparent);
+  background: color-mix(in srgb, var(--tab-color) 12%, var(--bed));
+}
+.metric-tab.active::before { opacity: 1; box-shadow: 0 0 8px var(--tab-color); }
+
+.featured {
+  background: var(--bed); border: 1px solid var(--hair-2); border-radius: var(--radius);
+  padding: var(--s-5); box-shadow: inset 0 1px 0 rgba(236, 231, 221, 0.04);
+}
+.featured-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: var(--s-2); flex-wrap: wrap; }
+.featured-head h2 { font-size: var(--t-lead); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
+.estimate-badge {
+  font-family: var(--mono); font-size: var(--t-micro); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--warn) 32%, transparent); border-radius: 3px; padding: 2px var(--s-2);
+}
+
+/* The explainer is the product's whole premise — it is not fine print. */
+.explainer { margin: var(--s-4) 2px 0; color: var(--ink); font-size: var(--t-body); line-height: 1.55; opacity: 0.92; }
+
+.provenance {
+  margin: 0; padding: var(--s-3) 11px; font-size: 11.5px; line-height: 1.45;
+  color: var(--graphite); background: var(--bed); border: 1px solid var(--hair);
+  border-left: 2px solid var(--warn); border-radius: var(--radius);
+}
+
+/* stat strip */
+.stat-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 7px; }
+.stat { background: var(--bed); border: 1px solid var(--hair); border-radius: var(--radius); padding: var(--s-3) 11px; }
+.stat-value { font-family: var(--mono); font-size: var(--t-lead); font-weight: 600; }
+.stat-label { font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.08em; text-transform: uppercase; color: var(--graphite); margin-top: 3px; }

@@ -325,17 +325,20 @@ export function lineIntersection(p1: XY, p2: XY, p3: XY, p4: XY): XY | null {
 
 export const EXPLAINERS = {
   leverage:
-    'How far the wheel moves for each millimetre the shock moves. Higher = the shock feels softer; lower = firmer.',
+    'How far the wheel moves for every millimetre the shock moves. At 3.0 the shock carries three times the force the wheel sees, so it needs high pressure and is fussy to damp; at 2.0 it has an easier life and more stroke to work with. Most trail bikes start around 2.5–3.0 fully extended and fall to 2.0–2.5 at bottom-out — that falling shape is what makes the end of the travel feel firm.',
   progressivity:
-    'How much firmer the suspension gets deeper into its travel. More progressive resists bottoming out on big hits.',
+    'How much firmer the suspension gets deeper into its travel: how far the leverage ratio falls from top to bottom-out. Most modern bikes are 15–30%. Below about 15% you need volume spacers to stop it blowing through on big hits; above about 30% it will happily run a coil, but it can feel harsh and you may never use the last of the travel.',
   axlePath:
-    'The route the rear axle takes as it moves up. A rearward path soaks up square-edged bumps more smoothly.',
+    'The route the rear axle takes as the wheel rises, seen from the side. Rearward (to the right here) means the wheel moves back as it lifts, so it gets out of the way of square-edged hits instead of into them — most bikes move back 5–15 mm before curving forward near bottom-out. A forward path (negative numbers) drives the wheel into the bump and feels harsher, but it grows the chain less, so the pedals stay quieter.',
   antiSquat:
-    'How much the chain and linkage resist the bike squatting down when you pedal. Around 100% stays level under power.',
+    'How hard the chain and linkage push back when pedalling tries to squat the bike into its travel. 100% is the break-even point: the two cancel and the bike stays level. Below that it sinks under power and bobs; above it the chain pulls against the suspension, which is efficient but tugs the pedals and stiffens the wheel over bumps. Most bikes aim for 90–110% at sag, in the middle of the cassette.',
   antiRise:
-    'How much the linkage resists the rear lifting (or settling) when you grab the brakes.',
+    'Under braking, weight shifts forward and the back of the bike wants to rise. Anti-rise is how much the linkage stops it: at 0% the rear extends freely and the bike pitches nose-down into the corner; at 100% it holds ride height, so the geometry stays put, but the brake torque is now propping the suspension up and the wheel tracks the ground less freely. Most trail bikes land at 40–70%.',
   kickback:
-    'How much the pedals get tugged backwards as the suspension compresses, because the chain has to stretch around the moving axle.',
+    'As the suspension compresses, the straight-line distance from the chainring to the rear cog grows. The chain cannot stretch, so it pulls on the cranks and drags the pedals backwards. This is the total tug from fully extended to bottom-out, in the gear set in Inputs (it is worst in the easiest gears). Under about 10° you will never notice it; past about 20° you feel the pedals kick through fast, rough ground. The same chain growth is what creates anti-squat, so less kickback usually means less pedalling support.',
+  sag: 'Sag is how far the bike settles under your weight before you hit anything — about 30% of travel on a typical trail bike. That is where the suspension spends most of its life, so it is the honest place to read anti-squat, anti-rise and leverage.',
   instantCentre:
-    'The invisible point the whole rear end momentarily pivots about. Watching it move explains why four-bars behave differently from single pivots.',
+    'The invisible point the whole rear end momentarily pivots about. Watching it move explains why four-bars behave differently from single pivots — tick "Instant centre" on the drawing to see it.',
+  estimate:
+    'Anti-squat and anti-rise depend on where the rider and bike carry their weight. Until you set your own numbers, this uses stock estimates for centre-of-gravity height, wheelbase and gearing — change them in Inputs below and the curve moves.',
 } as const;

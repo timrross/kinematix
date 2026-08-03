@@ -1,0 +1,13 @@
+/* ── Plot (dependency-free SVG line chart) ── */
+.plot { width: 100%; height: auto; display: block; }
+.plot-grid { stroke: var(--hair); stroke-width: 1; }
+.axis { stroke: var(--hair-2); stroke-width: 1; }
+.axis-zero { stroke: var(--hair-2); stroke-width: 1; stroke-dasharray: 2 3; }
+.axis-ref { stroke: var(--graphite); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.55; }
+.tick { fill: var(--faint); font-size: 9.5px; }
+.ref-label { fill: var(--graphite); }
+.plot-line { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; filter: drop-shadow(0 0 5px color-mix(in srgb, currentColor 60%, transparent)); }
+.plot-cursor { stroke-width: 1; opacity: 0.7; }
+.plot-dot { stroke: var(--bed); stroke-width: 2; }
+.axis-label { fill: var(--graphite); font-family: var(--mono); font-size: 10px; letter-spacing: 0.04em; }
+.plot-readout { font-family: var(--mono); font-size: var(--t-head); font-weight: 600; }

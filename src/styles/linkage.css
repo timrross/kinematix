@@ -1,0 +1,116 @@
+/* ── The specimen under test: linkage canvas + SVG element classes ── */
+
+.linkage {
+  width: 100%; height: auto; display: block;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  /* engineering vellum: warm graph paper */
+  background-color: var(--vellum);
+  background-image:
+    linear-gradient(rgba(236, 231, 221, 0.030) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 231, 221, 0.030) 1px, transparent 1px),
+    linear-gradient(rgba(236, 231, 221, 0.014) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(236, 231, 221, 0.014) 1px, transparent 1px);
+  background-size: 96px 96px, 96px 96px, 24px 24px, 24px 24px;
+}
+
+.ground { stroke: var(--ground); stroke-width: 2; }
+.ground-hatch { stroke: var(--ground); stroke-width: 1.2; opacity: 0.6; }
+.frame-hull { fill: rgba(138, 130, 115, 0.06); stroke: rgba(138, 130, 115, 0.32); stroke-width: 1.4; stroke-dasharray: 1 5; stroke-linecap: round; }
+.tyre { fill: rgba(236, 231, 221, 0.012); stroke: var(--frame); stroke-width: 3; }
+.tyre-invalid { stroke: var(--invalid); }
+.hub { fill: var(--frame); }
+/* The wheels are drawn furniture, never targets — without this their fill
+   swallows empty-canvas presses that land over them. */
+.tyre, .hub { pointer-events: none; }
+/* The front wheel is a reference circle placed from the wheelbase figure, not
+   measured geometry — drawn as a construction line so it never reads as fact. */
+.tyre-ref { stroke-dasharray: 9 7; opacity: 0.5; }
+.hub-ref { opacity: 0.5; }
+.axle-path { fill: none; stroke: var(--c-axle); stroke-width: 2; stroke-dasharray: 3 4; opacity: 0.85; }
+
+/* dimension line (live travel readout, drafting style) */
+.dim-line { stroke: var(--oil); stroke-width: 1.2; }
+.dim-tick { stroke: var(--oil); stroke-width: 1.2; opacity: 0.8; }
+.dim-label { fill: var(--oil); font-family: var(--mono); font-size: 13px; font-weight: 600; paint-order: stroke; stroke: var(--vellum); stroke-width: 4px; }
+
+.ic-line { stroke: var(--ic); stroke-width: 1.1; stroke-dasharray: 4 5; opacity: 0.5; }
+.ic-line-axle { opacity: 0.78; }
+.ic-dot { fill: var(--ic); }
+.ic-cross { stroke: var(--ic); stroke-width: 1.5; }
+.ic-label { fill: var(--ic); font-family: var(--mono); font-size: 12px; font-weight: 600; letter-spacing: 0.1em; }
+
+.link { stroke: var(--link); stroke-width: 6; stroke-linecap: round; }
+.link-invalid { stroke: var(--invalid); }
+
+.shock-rod { stroke: var(--shock); stroke-width: 4; stroke-linecap: round; }
+.shock-coil { fill: none; stroke: var(--shock); stroke-width: 3; stroke-linejoin: round; }
+.shock-invalid .shock-rod, .shock-invalid .shock-coil { stroke: var(--invalid); }
+
+/* Only the invisible hit handles capture pointer input. Everything else in the
+   drawing — including the visible pivot dots and the annotations layered on top
+   of them (dimension line, title block, banners) — is decorative and must let
+   clicks and drags pass straight through to the handle beneath. */
+.linkage line, .linkage polyline, .linkage path, .linkage text, .linkage rect { pointer-events: none; }
+.pivot { stroke: var(--vellum); stroke-width: 2; pointer-events: none; }
+.pivot-fixed { fill: var(--pivot-fixed); }
+.pivot-free { fill: var(--pivot-free); }
+.pivot-selected { stroke: #fff; stroke-width: 3; filter: drop-shadow(0 0 6px rgba(110, 168, 254, 0.85)); }
+
+/* Every pivot is grabbable on first press, so every handle advertises grab. */
+.pivot-hit { fill: transparent; cursor: grab; pointer-events: auto; }
+.pivot-hit:active { cursor: grabbing; }
+/* The handle is also the tab stop. Suppress the browser's square outline and
+   draw our own ring on the sibling circle, concentric with the pivot. */
+.pivot-hit:focus { outline: none; }
+.pivot-focus-ring {
+  fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-dasharray: 3 3.5;
+  opacity: 0; pointer-events: none;
+}
+.pivot-hit:focus-visible + .pivot-focus-ring { opacity: 1; }
+
+/* While picking points on a photo, only the background captures clicks — the
+   wheels, hubs and pivot targets must not swallow a pick that lands over them.
+   (The background tap rect keeps its inline pointer-events:auto.) */
+.linkage.calibrating circle { pointer-events: none; }
+.linkage.calibrating { cursor: crosshair; }
+.pivot-label { fill: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 500; paint-order: stroke; stroke: var(--vellum); stroke-width: 4px; }
+/* Names are always up for the selected pivot and surface on hover / keyboard
+   focus for the rest, so no pivot is ever an anonymous dot. Driven by CSS
+   sibling selectors, so pointing at a pivot costs no React re-render mid-drag. */
+.pivot-name { opacity: 0; transition: opacity 90ms ease-out; }
+.pivot-name.is-shown,
+.pivot-hit:hover ~ .pivot-name,
+.pivot-hit:focus-visible ~ .pivot-name { opacity: 1; }
+
+/* The role badge is set in build-mode.css; it only needs to survive the
+   viewBox downscale on a narrow canvas. */
+.linkage .role-badge { font-size: 11.5px; }
+
+/* title block (drafting corner) + the key */
+.titleblock { fill: rgba(21, 18, 13, 0.72); stroke: var(--hair-2); }
+.titleblock-key { fill: var(--graphite); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
+.titleblock-val { fill: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 600; }
+
+.legend { pointer-events: none; }
+.legend-label { fill: var(--graphite); font-family: var(--mono); font-size: 13px; }
+.legend-link { stroke: var(--link); stroke-width: 4; stroke-linecap: round; }
+.legend-shock { fill: none; stroke: var(--shock); stroke-width: 2.2; stroke-linejoin: round; stroke-linecap: round; }
+.legend-axle { stroke: var(--c-axle); stroke-width: 2; stroke-dasharray: 3 4; }
+.legend-ic line { stroke: var(--ic); stroke-width: 1.8; }
+
+/* quiet drawing annotations: what you are looking at, and what is estimated */
+.annot-group { pointer-events: none; }
+.annot {
+  fill: var(--graphite); font-family: var(--mono); font-size: 12.5px; letter-spacing: 0.04em;
+  paint-order: stroke; stroke: var(--vellum); stroke-width: 4px;
+}
+.annot-caps { letter-spacing: 0.08em; }
+.annot-leader { stroke: var(--graphite); stroke-width: 1; opacity: 0.45; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pivot-name { transition: none; }
+}
+
+.banner { font-family: var(--mono); font-size: 15px; font-weight: 600; letter-spacing: 0.04em; paint-order: stroke; stroke: var(--vellum); stroke-width: 5px; }
+.banner-invalid { fill: var(--invalid); }
+.banner-warn { fill: var(--warn); }

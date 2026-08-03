@@ -178,7 +178,7 @@ describe('failure handling — invalid and binding linkages', () => {
     design.links.push({ id: 'extra', a: 'axle', b: 'rockerArm' });
     const res = solveSweep(design, 60);
     expect(res.structurallyValid).toBe(false);
-    expect(res.structuralMessage).toMatch(/over-constrained/);
+    expect(res.structuralMessage).toMatch(/locked solid/i);
   });
 
   it('flags an under-constrained linkage (missing link) as structurally invalid', () => {
@@ -186,7 +186,7 @@ describe('failure handling — invalid and binding linkages', () => {
     design.links.pop(); // remove a constraint → extra degree of freedom
     const res = solveSweep(design, 60);
     expect(res.structurallyValid).toBe(false);
-    expect(res.structuralMessage).toMatch(/under-constrained/);
+    expect(res.structuralMessage).toMatch(/too floppy/i);
   });
 
   it('detects binding: converges at the top, flags the rest, never emits garbage', () => {

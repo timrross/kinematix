@@ -1,0 +1,94 @@
+/* ── Reset, page chassis, shared utilities ── */
+
+* { box-sizing: border-box; }
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  background:
+    radial-gradient(1200px 720px at 78% -12%, #221d15 0%, transparent 58%),
+    radial-gradient(900px 500px at 0% 110%, #1a1712 0%, transparent 55%),
+    var(--chassis);
+  color: var(--ink);
+  font-family: var(--display);
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+h1, h2 { margin: 0; font-family: var(--display); font-weight: 600; letter-spacing: -0.01em; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+
+/* mono numerics utility feel */
+.stat-value, .plot-readout, .travel-readout, .tick, .readout-val,
+.field input, .editor input { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* eyebrow / instrument label */
+.eyebrow {
+  font-family: var(--mono); font-size: 10px; font-weight: 600;
+  letter-spacing: 0.22em; text-transform: uppercase; color: var(--graphite);
+  padding: 0 2px;
+}
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+
+/* ── Shared button ── */
+.btn {
+  background: var(--bed-2); border: 1px solid var(--hair-2);
+  border-radius: var(--radius); padding: 8px 13px; font-size: var(--t-small); font-weight: 500;
+  font-family: var(--mono); letter-spacing: 0.04em;
+  transition: border-color .15s, background .15s, transform .05s, color .15s;
+}
+.btn:hover { border-color: var(--graphite); background: var(--raised); color: #fff; }
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: 0.4; cursor: default; }
+.btn-primary {
+  background: linear-gradient(180deg, var(--oil), var(--oil-deep));
+  border-color: var(--oil-edge); color: var(--on-oil); font-weight: 600;
+}
+.btn-primary:hover { background: linear-gradient(180deg, var(--oil-press), var(--oil)); color: var(--on-oil); }
+.btn-danger { color: var(--invalid); border-color: color-mix(in srgb, var(--invalid) 40%, var(--hair-2)); }
+.btn-danger:hover { background: color-mix(in srgb, var(--invalid) 12%, transparent); border-color: var(--invalid); color: #fff; }
+
+/* ── Shared form atoms ── */
+.field { display: flex; flex-direction: column; gap: var(--s-1); font-size: var(--t-tiny); color: var(--graphite); flex: 1 1 auto; min-width: 0; }
+.field.inline { flex-direction: row; align-items: center; gap: var(--s-2); flex: none; }
+.field > span { font-family: var(--mono); letter-spacing: 0.04em; }
+.field input, .field select {
+  background: var(--chassis); border: 1px solid var(--hair-2); border-radius: var(--radius);
+  padding: 8px 10px; font-size: var(--t-body); color: var(--ink); width: 100%;
+  min-height: 38px;
+}
+.field select { font-family: var(--display); }
+.field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
+.unit { color: var(--graphite); }
+
+.check { display: flex; align-items: center; gap: 7px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
+.check input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+/* Range inputs are styled from scratch; the .field input rule above must not
+   reach them (it would give the track a box and a 38px min-height). */
+.field input[type="range"] { padding: 0; min-height: 0; background: none; }
+input[type="range"] {
+  -webkit-appearance: none; appearance: none; height: 4px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--bed-2), #2c281f);
+  border: 1px solid var(--hair); outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--on-oil); cursor: pointer;
+  box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent);
+}
+input[type="range"]::-moz-range-thumb {
+  width: 14px; height: 14px; border-radius: 50%;
+  background: var(--accent); border: 2px solid var(--on-oil); cursor: pointer;
+}
+
+/* ── Accessibility floor ── */
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; transition-duration: 0.001ms !important; }
+}

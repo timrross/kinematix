@@ -1,0 +1,10 @@
+/* ── Error boundary ── */
+.boundary { min-height: 100vh; display: grid; place-items: center; padding: var(--s-7); }
+.boundary-card {
+  max-width: 460px; background: var(--bed); border: 1px solid var(--hair-2);
+  border-radius: var(--radius); padding: 28px; text-align: center;
+}
+.boundary-card h1 { font-size: 20px; letter-spacing: 0.04em; margin-bottom: 10px; }
+.boundary-card p { color: var(--graphite); font-size: 14px; margin: 0 0 var(--s-4); }
+.boundary-detail { font-family: var(--mono); font-size: var(--t-small); color: var(--warn); word-break: break-word; }
+.boundary-card .btn { margin-top: var(--s-2); }

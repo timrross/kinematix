@@ -97,12 +97,12 @@ export function addPoint(
  * fills a role (axle / bottom bracket / shock mount) — reassign the role first.
  */
 export function removePoint(d: Design, id: string): TopoResult {
-  if (id === d.axleId) return { design: d, ok: false, reason: 'This is the rear axle — assign the axle to another point first.' };
-  if (id === d.bbId) return { design: d, ok: false, reason: 'This is the bottom bracket — assign it to another point first.' };
+  if (id === d.axleId) return { design: d, ok: false, reason: 'That pivot is the rear axle — give the rear-axle job to another pivot first.' };
+  if (id === d.bbId) return { design: d, ok: false, reason: 'That pivot is the bottom bracket — give that job to another pivot first.' };
   if (id === d.shock.frame || id === d.shock.link) {
-    return { design: d, ok: false, reason: 'This is a shock mount — reassign the shock first.' };
+    return { design: d, ok: false, reason: 'The shock bolts to that pivot — move that end of the shock somewhere else first.' };
   }
-  if (!d.points.some((p) => p.id === id)) return { design: d, ok: false, reason: 'No such point.' };
+  if (!d.points.some((p) => p.id === id)) return { design: d, ok: false, reason: 'That pivot is no longer there.' };
 
   const out = cloneDesign(d);
   out.points = out.points.filter((p) => p.id !== id);
@@ -111,11 +111,11 @@ export function removePoint(d: Design, id: string): TopoResult {
 }
 
 export function addLink(d: Design, a: string, b: string): TopoResult {
-  if (a === b) return { design: d, ok: false, reason: 'A link needs two different pivots.' };
+  if (a === b) return { design: d, ok: false, reason: 'A bar has to join two different pivots.' };
   if (!d.points.some((p) => p.id === a) || !d.points.some((p) => p.id === b)) {
-    return { design: d, ok: false, reason: 'Unknown pivot.' };
+    return { design: d, ok: false, reason: 'One of those pivots is no longer there.' };
   }
-  if (linkExists(d, a, b)) return { design: d, ok: false, reason: 'Those pivots are already linked.' };
+  if (linkExists(d, a, b)) return { design: d, ok: false, reason: 'Those two pivots are already joined by a bar.' };
 
   const out = cloneDesign(d);
   const { id } = nextNumberedId(new Set(out.links.map((l) => l.id)), 'l');
@@ -147,8 +147,8 @@ export function setBb(d: Design, id: string): Design {
 /** Reassign a shock endpoint; rejects making both ends the same point. */
 export function setShockEnd(d: Design, which: 'frame' | 'link', id: string): TopoResult {
   const other = which === 'frame' ? d.shock.link : d.shock.frame;
-  if (id === other) return { design: d, ok: false, reason: 'The shock ends must be two different points.' };
-  if (!d.points.some((p) => p.id === id)) return { design: d, ok: false, reason: 'Unknown pivot.' };
+  if (id === other) return { design: d, ok: false, reason: 'The shock needs a different pivot at each end.' };
+  if (!d.points.some((p) => p.id === id)) return { design: d, ok: false, reason: 'That pivot is no longer there.' };
   const out = cloneDesign(d);
   out.shock = { ...out.shock, [which]: id };
   return { design: recomputeEyeToEye(out), ok: true };

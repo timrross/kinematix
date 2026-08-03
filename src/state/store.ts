@@ -9,6 +9,17 @@
  * undo history, re-derives the shock's home length, and persists only when the
  * design is complete enough to reload. Derived kinematics (sweep/metrics) live in
  * useDerived so they recompute only when the design identity changes.
+ *
+ * Recovery rules, all in one place:
+ *  - EVERY model change is undoable, including whole-design replacement
+ *    ("New", a preset, a file). ⌘Z always gets the previous state back.
+ *  - Continuous controls produce one undo entry per gesture, not one per pixel:
+ *    pivot drags hang off the `dragging` flag, sliders and number fields off the
+ *    time-based run in `pushHistory`.
+ *  - Undo keeps the selection when the pivot survives, because undo-then-retry
+ *    is the commonest recovery loop.
+ *  - A share link never overwrites the rider's saved session until they've
+ *    actually touched the design it brought in.
  */
 
 import { create } from 'zustand';
@@ -30,6 +41,24 @@ export type MetricKey =
 
 export type Mode = 'tune' | 'build';
 export type Tool = 'select' | 'add' | 'link' | 'delete';
+
+/** Where the design on screen came from — so the UI can say so out loud. */
+export type DesignOriginKind =
+  | 'default'   // the factory design the app boots with
+  | 'restored'  // auto-restored from this browser's last session
+  | 'share'     // opened from a share link
+  | 'preset'    // picked from the examples list
+  | 'file'      // loaded from a .json file
+  | 'new';      // started from scratch
+
+export interface DesignOrigin {
+  kind: DesignOriginKind;
+  /** What to show the rider, e.g. "Horst-link four-bar". */
+  label: string;
+  /** Set only when the design came verbatim from PRESETS, so the picker can
+   *  show what's currently loaded instead of snapping back to a placeholder. */
+  presetId?: string;
+}
 
 /** A bike photo used purely as a tracing aid — never saved with the design. */
 export interface TraceImage {
@@ -71,13 +100,27 @@ interface AppState {
   past: Design[];
   future: Design[];
 
+  // --- session provenance ---
+  /** What's loaded and where it came from (drives the topbar status chip). */
+  origin: DesignOrigin;
+  /** True once the design differs from the version that was loaded/saved. */
+  dirty: boolean;
+
   // --- photo tracing ---
   trace: TraceImage | null;
   calibrating: boolean;
   calibrationFirst: XY | null;
 
   // tune-mode design edits
-  setDesign: (d: Design, opts?: { persist?: boolean }) => void;
+  /**
+   * Replace the whole design (New / a preset / a file / a share link).
+   *
+   * This is *undoable*: the outgoing design is pushed onto the undo stack, so a
+   * mis-click on "New" costs one ⌘Z rather than an hour of work. The one
+   * exception is `{ persist: false }`, which App uses to restore the previous
+   * session on mount — that IS the starting point, so it clears history instead.
+   */
+  setDesign: (d: Design, opts?: { persist?: boolean; origin?: DesignOrigin }) => void;
   updatePoint: (id: string, x: number, y: number) => void;
   /** Build-mode rear-axle move: x sets the wheelbase (front stays put), y is
    * locked to the rear tyre radius so the rear wheel always touches the ground. */
@@ -106,6 +149,10 @@ interface AppState {
   setTool: (t: Tool) => void;
   setLinkAnchor: (id: string | null) => void;
   setNotice: (n: string | null) => void;
+  /** Refine the provenance label after a load (the loader knows what it loaded). */
+  noteOrigin: (o: DesignOrigin) => void;
+  /** The rider has written the design out to a file — it's no longer "edited". */
+  markSaved: () => void;
   undo: () => void;
   redo: () => void;
   addPivot: (x: number, y: number) => void;
@@ -126,22 +173,76 @@ interface AppState {
   cancelCalibration: () => void;
 }
 
+/**
+ * Two edits from the same continuous control (a slider drag, typing into a
+ * number field) that land within this window collapse into ONE undo entry —
+ * the same job the `dragging` flag does for a pivot drag, for controls that
+ * have no grab/release signal to hang it on.
+ */
+const RUN_MS = 700;
+
+/** Was the page opened on a share link? Then the incoming design must not
+ *  overwrite this browser's saved session until the rider engages with it. */
+const openedFromShareLink =
+  typeof location !== 'undefined' && location.hash.startsWith('#d=');
+
 export const useStore = create<AppState>((set, get) => {
+  const initialDesign = defaultDesign();
+
+  /** JSON of the design as it was last loaded or saved — the "clean" mark. */
+  let baseline = JSON.stringify(initialDesign);
+  /** While true, nothing is written to localStorage (see openedFromShareLink). */
+  let holdPersist = openedFromShareLink;
+  /** The continuous-edit run currently in progress, if any. */
+  let runKey: string | null = null;
+  let runAt = 0;
+
   /** Persist only designs that can actually be reloaded (validateDesign-clean). */
   const persist = (d: Design) => {
+    if (holdPersist) return; // a share link hasn't earned the rider's session yet
     if (isComplete(d)) saveLast(d);
   };
 
+  /** The rider has touched what's on screen, so it's now theirs to save. */
+  const releaseHold = () => { holdPersist = false; };
+
+  /** Set the design and re-derive whether it differs from the clean mark. */
+  const applyDesign = (d: Design, extra: Partial<AppState> = {}) =>
+    set({ design: d, dirty: JSON.stringify(d) !== baseline, ...extra });
+
+  /**
+   * Snapshot the current design for undo. Pass a `key` naming a continuous
+   * control (`'shock.stroke'`, `'point:axle'`) and rapid repeats from that same
+   * control coalesce into a single entry; pass nothing for a discrete edit.
+   */
+  const pushHistory = (key: string | null = null) => {
+    const now = Date.now();
+    if (key !== null && key === runKey && now - runAt < RUN_MS) { runAt = now; return; }
+    runKey = key;
+    runAt = now;
+    set({ past: [...get().past, get().design].slice(-HISTORY_CAP), future: [] });
+  };
+
+  /** End any continuous-edit run, so the next edit starts a fresh undo entry. */
+  const endRun = () => { runKey = null; };
+
+  /** Keep the selection across an undo/redo when the pivot still exists —
+   *  undo-then-retry is the commonest recovery loop, and re-targeting the pivot
+   *  every time makes it worse. */
+  const keepSelection = (d: Design, current: string | null) =>
+    current && d.points.some((p) => p.id === current) ? current : null;
+
   /** Apply a design mutation: snapshot for undo, re-derive eyeToEye, persist. */
   const commit = (next: Design) => {
-    const past = [...get().past, get().design].slice(-HISTORY_CAP);
+    releaseHold();
+    pushHistory();
     const d = recomputeEyeToEye(next);
-    set({ past, future: [], design: d, notice: null });
+    applyDesign(d, { notice: null });
     persist(d);
   };
 
   return {
-    design: defaultDesign(),
+    design: initialDesign,
     selectedId: null,
     snap: false,
     gridSize: 5,
@@ -160,16 +261,40 @@ export const useStore = create<AppState>((set, get) => {
     past: [],
     future: [],
 
+    origin: { kind: 'default', label: initialDesign.name, presetId: 'horst-link' },
+    dirty: false,
+
     trace: null,
     calibrating: false,
     calibrationFirst: null,
 
     setDesign: (d, opts = { persist: true }) => {
-      set({ design: d, past: [], future: [], selectedId: null });
+      endRun();
+      // `persist: false` is App's mount-time "restore the last session" call.
+      // That design IS the starting point, so there is nothing behind it.
+      const restoring = opts.persist === false;
+      const fromShare = holdPersist && !restoring;
+      if (restoring) holdPersist = false;
+      baseline = JSON.stringify(d);
+      set({
+        design: d,
+        dirty: false,
+        selectedId: null,
+        notice: null,
+        // Everything else — New, a preset, a file, a share link — REPLACES work
+        // in progress, so the outgoing design goes on the undo stack.
+        past: restoring ? [] : [...get().past, get().design].slice(-HISTORY_CAP),
+        future: [],
+        origin: opts.origin ?? {
+          kind: restoring ? 'restored' : fromShare ? 'share' : 'file',
+          label: d.name,
+        },
+      });
       if (opts.persist !== false) persist(d);
     },
 
     updatePoint: (id, x, y) => {
+      releaseHold();
       const cur = get().design;
       const d0 = cloneDesign(cur);
       const p = d0.points.find((pt) => pt.id === id);
@@ -177,16 +302,15 @@ export const useStore = create<AppState>((set, get) => {
       p.x = x;
       p.y = y;
       const d = recomputeEyeToEye(d0); // keep the shock's home length consistent
-      // One undo entry per drag (captured on grab start); numeric edits each
-      // get their own entry.
-      if (!get().dragging) {
-        set({ past: [...get().past, cur].slice(-HISTORY_CAP), future: [] });
-      }
-      set({ design: d });
+      // One undo entry per drag (captured on grab start); typing coordinates
+      // into one field coalesces into one entry per field.
+      if (!get().dragging) pushHistory(`point:${id}`);
+      applyDesign(d);
       persist(d);
     },
 
     dragRearAxle: (x) => {
+      releaseHold();
       const cur = get().design;
       const axle = cur.points.find((p) => p.id === cur.axleId);
       if (!axle) return;
@@ -199,19 +323,25 @@ export const useStore = create<AppState>((set, get) => {
       // moving the axle by delta moves the wheelbase by the same delta.
       d.metrics = { ...d.metrics, wheelbase: Math.max(1, d.metrics.wheelbase + delta), touched: true };
       const d2 = recomputeEyeToEye(d);
-      if (!get().dragging) set({ past: [...get().past, cur].slice(-HISTORY_CAP), future: [] });
-      set({ design: d2 });
+      if (!get().dragging) pushHistory('axle');
+      applyDesign(d2);
       persist(d2);
     },
 
     setShockStroke: (stroke) => {
+      releaseHold();
+      // A whole slider drag is one undo entry, not one per pixel.
+      if (!get().dragging) pushHistory('shock.stroke');
       const d = cloneDesign(get().design);
       d.shock.stroke = Math.max(5, stroke);
-      set({ design: d });
+      applyDesign(d);
       persist(d);
     },
 
     setMetricInputs: (patch) => {
+      releaseHold();
+      // Coalesce per field, so holding a spinner or typing "1250" is one entry.
+      pushHistory(`metrics:${Object.keys(patch).sort().join(',')}`);
       const d = cloneDesign(get().design);
       const m = { ...d.metrics, ...patch, touched: true };
       m.cogHeight = Math.max(1, m.cogHeight);
@@ -228,7 +358,7 @@ export const useStore = create<AppState>((set, get) => {
         if (a) a.y = m.rearTyreRadius;
       }
       const d2 = recomputeEyeToEye(d);
-      set({ design: d2 });
+      applyDesign(d2);
       persist(d2);
     },
 
@@ -249,7 +379,8 @@ export const useStore = create<AppState>((set, get) => {
     setDragging: (d) => {
       // Snapshot the pre-drag design once, so a whole drag is a single undo.
       if (d && !get().dragging) {
-        set({ past: [...get().past, get().design].slice(-HISTORY_CAP), future: [] });
+        endRun();
+        pushHistory();
       }
       set({ dragging: d });
     },
@@ -259,19 +390,36 @@ export const useStore = create<AppState>((set, get) => {
     setTool: (t) => set({ tool: t, linkAnchor: null, notice: null, calibrating: false, calibrationFirst: null }),
     setLinkAnchor: (id) => set({ linkAnchor: id }),
     setNotice: (n) => set({ notice: n }),
+    noteOrigin: (o) => set({ origin: o }),
+    markSaved: () => {
+      baseline = JSON.stringify(get().design);
+      set({ dirty: false });
+    },
 
     undo: () => {
-      const { past, future, design } = get();
+      endRun();
+      const { past, future, design, selectedId } = get();
       if (!past.length) return;
       const prev = past[past.length - 1];
-      set({ past: past.slice(0, -1), future: [design, ...future], design: prev, selectedId: null, notice: null });
+      applyDesign(prev, {
+        past: past.slice(0, -1),
+        future: [design, ...future],
+        selectedId: keepSelection(prev, selectedId),
+        notice: null,
+      });
       persist(prev);
     },
     redo: () => {
-      const { past, future, design } = get();
+      endRun();
+      const { past, future, design, selectedId } = get();
       if (!future.length) return;
       const next = future[0];
-      set({ future: future.slice(1), past: [...past, design], design: next, selectedId: null, notice: null });
+      applyDesign(next, {
+        future: future.slice(1),
+        past: [...past, design],
+        selectedId: keepSelection(next, selectedId),
+        notice: null,
+      });
       persist(next);
     },
 
