@@ -18,7 +18,7 @@ import type { Design } from '../kinematics/model';
 import type { SweepResult } from '../kinematics/sweep';
 import type { XY } from '../kinematics/solver';
 import type { Metrics } from '../kinematics/metrics';
-import type { Mode, Tool, TraceImage } from '../state/store';
+import type { DesignOrigin, Mode, Tool, TraceImage } from '../state/store';
 import {
   fitTransform,
   screenToWorld,
@@ -43,6 +43,11 @@ interface Props {
   showInstantCentre: boolean;
   zoom: number;
   pan: XY;
+  // what the title block signs off on: does it move, and has it been touched
+  status: 'ok' | 'warn' | 'bad';
+  statusLabel: string;
+  origin: DesignOrigin;
+  dirty: boolean;
   // build mode
   mode: Mode;
   tool: Tool;
@@ -103,6 +108,7 @@ function hexPath(cx: number, cy: number, r: number): string {
 export default function LinkageView(props: Props) {
   const {
     design, sweep, metrics, frameIndex, selectedId, snap, gridSize, showInstantCentre, zoom, pan,
+    status, statusLabel, origin, dirty,
     mode, tool, linkAnchor, trace, calibrating, calibrationFirst,
     onMovePoint, onDragRearAxle, onSelect, onGrabStart, onGrabEnd,
     onAddPivot, onLinkPivots, onDeletePivot, onDeleteLink, onSetLinkAnchor, onCalibrationClick,
@@ -728,8 +734,19 @@ export default function LinkageView(props: Props) {
       {/* title block (drafting corner) */}
       <TitleBlock
         name={design.name}
+        source={SOURCE_WORD[origin.kind] ?? SOURCE_WORD.default}
         travel={metrics ? `${metrics.totalTravel.toFixed(0)} mm` : '—'}
         mechanism={groundPivotCount <= 1 ? 'Single pivot' : 'Four-bar linkage'}
+        status={status}
+        statusLabel={statusLabel}
+        stamp={
+          dirty
+            ? { text: 'EDITED', edited: true }
+            // A share link doesn't touch the rider's own saved session until
+            // they actually change something — say so rather than implying it's
+            // safely theirs.
+            : { text: origin.kind === 'share' ? 'UNSAVED' : 'SAVED', edited: false }
+        }
         viewH={VIEW_H}
       />
 
@@ -778,23 +795,86 @@ function TravelDimension({ home, now, tyreR, worldTravel }: { home: XY; now: XY;
   );
 }
 
-/** Drafting-style title block in the lower-left corner. */
-function TitleBlock({ name, travel, mechanism, viewH }: { name: string; travel: string; mechanism: string; viewH: number }) {
+/** Where the design came from. Kept to ~12 characters: this is a caption on the
+ *  name, and the name is what the rider is actually reading. */
+const SOURCE_WORD: Record<string, string> = {
+  restored: 'last session',
+  share: 'share link',
+  preset: 'example',
+  file: 'file',
+  new: 'new',
+  default: 'example',
+};
+
+/** Plain-language reading of the state LED — no jargon, no "solver". */
+const STATUS_HINT: Record<'ok' | 'warn' | 'bad', string> = {
+  ok: 'The linkage moves cleanly through its whole travel.',
+  warn: 'The linkage jams part-way down, so the numbers stop short of full travel. Try moving a pivot.',
+  bad: 'These pivots can’t move as a linkage at all. Check the links and the shock mounts.',
+};
+
+/** Long names would run under the revision stamp; clip rather than overlap. */
+function fit(s: string, max: number) {
+  return s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`;
+}
+
+/**
+ * Drafting-style title block in the lower-left corner — the drawing signing
+ * itself off. A real title block carries the drawing's name, what it is, its
+ * governing dimension and its revision state, which is exactly the set of facts
+ * a rider needs about the bike on screen. So they live here, on the drawing,
+ * rather than in the header: they describe the specimen, not the app.
+ *
+ * Living inside the viewBox also means the whole cluster scales with the drawing
+ * and can never wrap or collide at a narrow width — no breakpoints required.
+ */
+function TitleBlock({ name, source, travel, mechanism, status, statusLabel, stamp, viewH }: {
+  name: string; source: string; travel: string; mechanism: string;
+  status: 'ok' | 'warn' | 'bad'; statusLabel: string;
+  stamp: { text: string; edited: boolean }; viewH: number;
+}) {
+  // Width is budgeted, not guessed: the name row has to seat the longest name
+  // plus its source caption without ever reaching the stamp on the right.
   const x = 12;
-  const w = 264;
+  const w = 480;
   const h = 64;
   const y = viewH - h - 12;
-  const split = x + w * 0.62;
+  const c1 = x + 196; // mechanism | travel
+  const c2 = x + 306; // travel | state
   return (
     <g>
       <rect x={x} y={y} width={w} height={h} className="titleblock" rx={3} />
       <line x1={x} y1={y + 23} x2={x + w} y2={y + 23} className="titleblock" />
-      <line x1={split} y1={y + 23} x2={split} y2={y + h} className="titleblock" />
-      <text x={x + 10} y={y + 16} className="titleblock-val">{name}</text>
+      <line x1={c1} y1={y + 23} x2={c1} y2={y + h} className="titleblock" />
+      <line x1={c2} y1={y + 23} x2={c2} y2={y + h} className="titleblock" />
+
+      <text x={x + 10} y={y + 16} className="titleblock-val">
+        {fit(name, 34)}
+        <tspan className="titleblock-source"> · {source}</tspan>
+      </text>
+      {/* Revision stamp: quiet when the design matches what was loaded, amber
+          the moment it drifts. The one loud thing in an otherwise hairline block. */}
+      <text
+        x={x + w - 10}
+        y={y + 16}
+        textAnchor="end"
+        className={`titleblock-stamp ${stamp.edited ? 'edited' : ''}`}
+      >
+        {stamp.text}
+      </text>
+
       <text x={x + 10} y={y + 39} className="titleblock-key">MECHANISM</text>
       <text x={x + 10} y={y + 55} className="titleblock-val">{mechanism}</text>
-      <text x={split + 10} y={y + 39} className="titleblock-key">TRAVEL</text>
-      <text x={split + 10} y={y + 55} className="titleblock-val">{travel}</text>
+      <text x={c1 + 10} y={y + 39} className="titleblock-key">TRAVEL</text>
+      <text x={c1 + 10} y={y + 55} className="titleblock-val">{travel}</text>
+
+      <g>
+        <title>{`${statusLabel}. ${STATUS_HINT[status]}`}</title>
+        <rect x={c2} y={y + 23} width={x + w - c2} height={h - 23} fill="transparent" />
+        <text x={c2 + 10} y={y + 39} className="titleblock-key">STATE</text>
+        <circle cx={c2 + 15} cy={y + 50} r={4} className={`tb-led ${status}`} />
+        <text x={c2 + 26} y={y + 55} className="titleblock-val">{statusLabel}</text>
+      </g>
     </g>
   );
 }

@@ -1,4 +1,8 @@
-/* ── Bezel header (machined faceplate) ── */
+/* ── Bezel header (machined faceplate) ──
+   Two children only — identity on the left, document actions on the right. The
+   specimen's own readouts (travel, state, which design and whether it's been
+   edited) live on the drawing's title block, which is what keeps this a single
+   row at every width instead of wrapping into a ragged second tier. */
 .topbar {
   position: sticky; top: 0; z-index: var(--z-sticky);
   display: flex; align-items: center; gap: var(--s-5); flex-wrap: wrap;
@@ -15,46 +19,7 @@
 }
 .tagline { margin: 1px 0 0; font-size: var(--t-tiny); color: var(--graphite); font-family: var(--mono); letter-spacing: 0.02em; }
 
-/* live status cluster in the bezel */
-.status-cluster { display: flex; align-items: center; gap: var(--s-5); margin-left: auto; }
-.readout { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.1; }
-.readout-label { font-family: var(--mono); font-size: 9px; letter-spacing: 0.18em; color: var(--faint); text-transform: uppercase; }
-.readout-val { font-family: var(--mono); font-size: var(--t-lead); font-weight: 600; color: var(--ink); }
-.status-led {
-  display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono);
-  font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--graphite);
-}
-.led { width: 8px; height: 8px; border-radius: 50%; box-shadow: 0 0 8px currentColor; background: currentColor; flex: none; }
-.led.ok { color: var(--ok); }
-.led.warn { color: var(--warn); }
-.led.bad { color: var(--invalid); }
-
-/* ── Session chip ─────────────────────────────────────────────────────────
-   The honest, quiet answer to "what is this and is it saved?". Deliberately
-   understated: a hairline plate, mono caption, one dot that goes amber when the
-   design has drifted from what was loaded. */
-.session-chip {
-  display: flex; align-items: baseline; gap: var(--s-2); margin: 0;
-  padding: var(--s-1) var(--s-3);
-  border: 1px solid var(--hair); border-radius: var(--radius); background: var(--chassis-2);
-  font-family: var(--mono); font-size: var(--t-tiny); color: var(--graphite);
-  min-width: 0;
-}
-.session-dot {
-  width: 6px; height: 6px; border-radius: 50%; flex: none;
-  background: var(--faint); align-self: center;
-}
-.session-dot.edited { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-.session-text { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.session-state { color: var(--faint); font-size: var(--t-micro); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; }
-.session-reset {
-  background: none; border: none; padding: 0; flex: none;
-  font-family: var(--mono); font-size: var(--t-micro); letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--accent); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
-}
-.session-reset:hover { color: var(--ink); }
-
-.actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-left: auto; }
 .btn-compact { display: inline-flex; align-items: center; gap: var(--s-2); }
 /* The icon only earns its place once the label is gone (see the mobile rules). */
 .btn-ico { display: none; font-size: var(--t-body); line-height: 1; }
@@ -84,11 +49,9 @@
    actions collapse to one nowrap row of finger-sized icon buttons. */
 @media (max-width: 979px) {
   .topbar { gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-3); }
-  .status-cluster { gap: var(--s-3); }
   .brand { gap: var(--s-2); }
   .logo-mark { width: 24px; height: 24px; }
-  .session-chip { order: 3; width: 100%; padding: 2px var(--s-2); }
-  .actions { order: 4; width: 100%; flex-wrap: nowrap; gap: var(--s-1); }
+  .actions { order: 4; width: 100%; flex-wrap: nowrap; gap: var(--s-1); margin-left: 0; }
   .actions .btn { flex: none; min-width: var(--touch); min-height: var(--touch); justify-content: center; padding: 0 var(--s-2); }
   .btn-ico { display: inline; }
   .btn-txt { display: none; }
@@ -99,6 +62,4 @@
 @media (max-width: 560px) {
   .tagline { display: none; }
   .topbar h1 { font-size: var(--t-body); letter-spacing: 0.12em; }
-  .readout-val { font-size: var(--t-body); }
-  .session-state, .session-reset { font-size: 8.5px; }
 }

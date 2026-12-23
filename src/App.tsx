@@ -39,6 +39,9 @@ export default function App() {
   const trace = useStore((s) => s.trace);
   const calibrating = useStore((s) => s.calibrating);
   const calibrationFirst = useStore((s) => s.calibrationFirst);
+  // Provenance rides down to the drawing's title block, not the header.
+  const origin = useStore((s) => s.origin);
+  const dirty = useStore((s) => s.dirty);
 
   const {
     setDesign, updatePoint, dragRearAxle, setShockStroke, setMetricInputs, selectPoint,
@@ -124,9 +127,6 @@ export default function App() {
       <TopBar
         design={design}
         onLoad={(d) => { setDesign(d); setAnimPos(0); setPlaying(false); }}
-        travelMm={travelMm}
-        status={status}
-        statusLabel={statusLabel}
       />
 
       <main className="layout">
@@ -158,6 +158,10 @@ export default function App() {
             showInstantCentre={showIC && !buildMode}
             zoom={zoom}
             pan={pan}
+            status={status}
+            statusLabel={statusLabel}
+            origin={origin}
+            dirty={dirty}
             mode={mode}
             tool={tool}
             linkAnchor={linkAnchor}

@@ -1,7 +1,13 @@
 /**
- * Header: title, live readout, session status, the example picker and the
- * save / load / share actions. Sharing serialises the whole design into the URL
- * hash so a rider can send a link with no backend involved.
+ * Header: the app's identity and the document actions — new, load an example,
+ * share, save, open. Sharing serialises the whole design into the URL hash so a
+ * rider can send a link with no backend involved.
+ *
+ * The bezel carries the app; the drawing carries the specimen. Anything that
+ * describes the bike on screen — how far it travels, whether it moves, which
+ * design is loaded and whether it's been edited — belongs to the drawing's title
+ * block (see LinkageView), not up here. That split is why this row stays two
+ * items wide at every width instead of wrapping into a second tier.
  *
  * Everything destructive here goes through the store's undoable `setDesign`, so
  * "New" and picking an example cost one ⌘Z to walk back rather than an hour of
@@ -18,9 +24,6 @@ import { useStore } from '../state/store';
 interface Props {
   design: Design;
   onLoad: (d: Design) => void;
-  travelMm: number | null;
-  status: 'ok' | 'warn' | 'bad';
-  statusLabel: string;
 }
 
 type Toast = { text: string; kind: 'ok' | 'error' };
@@ -28,32 +31,11 @@ type Toast = { text: string; kind: 'ok' | 'error' };
 /** Successes get out of the way; errors never auto-dismiss (see `flash`). */
 const TOAST_MS = 2600;
 
-/** Plain-language explanation of the solver LED — no jargon, no "solver". */
-const STATUS_HINT: Record<Props['status'], string> = {
-  ok: 'The linkage moves cleanly through its whole travel.',
-  warn: 'The linkage jams part-way down, so the numbers stop short of full travel. Try moving a pivot.',
-  bad: 'These pivots can’t move as a linkage at all. Check the links and the shock mounts.',
-};
-
-/** One line naming what's on screen and where it came from. */
-function originText(kind: string, label: string): string {
-  switch (kind) {
-    case 'restored': return `Picked up where you left off — ${label}`;
-    case 'share': return `From a share link — ${label}`;
-    case 'preset': return `Example — ${label}`;
-    case 'file': return `From a file — ${label}`;
-    case 'new': return `Fresh design — ${label}`;
-    default: return `Example — ${label}`;
-  }
-}
-
-export default function TopBar({ design, onLoad, travelMm, status, statusLabel }: Props) {
+export default function TopBar({ design, onLoad }: Props) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const timer = useRef<number | null>(null);
 
-  const origin = useStore((s) => s.origin);
-  const dirty = useStore((s) => s.dirty);
   const { noteOrigin, markSaved } = useStore.getState();
 
   const clearTimer = () => {
@@ -157,58 +139,24 @@ export default function TopBar({ design, onLoad, travelMm, status, statusLabel }
         </div>
       </div>
 
-      {/* Honest, quiet answer to "what am I looking at, and is it saved?" */}
-      <p className="session-chip" role="status">
-        <span className={`session-dot ${dirty ? 'edited' : ''}`} aria-hidden />
-        <span className="session-text">{originText(origin.kind, origin.label)}</span>
-        {dirty && origin.presetId ? (
-          // A one-click way back to the clean example. Undoable, so no confirm.
-          <button
-            className="session-reset"
-            onClick={() => loadPreset(origin.presetId!)}
-            title="Reload this example from scratch (⌘Z brings your edits back)"
-          >
-            edited · reload clean
-          </button>
-        ) : (
-          <span className="session-state">
-            {dirty
-              ? 'edited'
-              : origin.kind === 'share'
-                // A share link doesn't touch the rider's own saved session
-                // until they actually change something.
-                ? 'not saved here yet'
-                : 'saved in this browser'}
-          </span>
-        )}
-      </p>
-
-      <div className="status-cluster">
-        <div className="readout">
-          <span className="readout-label">Travel</span>
-          <span className="readout-val">{travelMm === null ? '—' : `${travelMm.toFixed(1)} mm`}</span>
-        </div>
-        <span className="status-led" title={STATUS_HINT[status]} aria-label={`${statusLabel}. ${STATUS_HINT[status]}`}>
-          <span className={`led ${status}`} aria-hidden />
-          {statusLabel}
-        </span>
-      </div>
-
       <div className="actions">
         <button onClick={startNew} className="btn btn-compact" title="Start a fresh single-pivot design (⌘Z brings this one back)" aria-label="Start a new design">
           <span className="btn-ico" aria-hidden>✚</span>
           <span className="btn-txt">New</span>
         </button>
         <label className="field inline preset-field">
-          <span className="sr-only">Loaded bike</span>
+          <span className="sr-only">Load an example bike</span>
+          {/* A menu of actions, not a mirror of what's loaded — the title block
+              on the drawing says which bike this is. Holding it at "" means
+              picking the example you already have reloads it clean, which the
+              old state-mirroring select made impossible (same value, no
+              change event, no way back to the unedited design). */}
           <select
             aria-label="Load an example bike"
-            value={origin.presetId ?? ''}
+            value=""
             onChange={(e) => { if (e.target.value) loadPreset(e.target.value); }}
           >
-            {/* When the design isn't one of the examples, name what IS loaded
-                rather than lying with a placeholder. */}
-            <option value="">{origin.presetId ? 'Load an example bike…' : `${origin.label} — load an example…`}</option>
+            <option value="">Load an example…</option>
             {PRESETS.map((p) => <option key={p.id} value={p.id}>{p.label}</option>)}
           </select>
         </label>

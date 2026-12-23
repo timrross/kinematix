@@ -4,7 +4,14 @@
   display: flex; align-items: center; gap: 11px; padding: var(--s-4) var(--s-5);
   border: 1px solid var(--hair-2); border-radius: var(--radius); background: var(--bed);
 }
-.dof-badge .led { width: 10px; height: 10px; }
+/* The badge's status lamp. Colour comes from .dof-ok/.dof-warn/.dof-bad on the
+   parent, so the dot and its border always agree. (Lives here rather than in the
+   header now that the bezel has no LED of its own — the drawing's title block
+   uses its own SVG lamp, .tb-led.) */
+.dof-badge .led {
+  width: 10px; height: 10px; border-radius: 50%; flex: none;
+  background: currentColor; box-shadow: 0 0 8px currentColor;
+}
 .dof-ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
 .dof-warn { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 40%, transparent); }
 .dof-bad { color: var(--invalid); border-color: color-mix(in srgb, var(--invalid) 45%, transparent); }

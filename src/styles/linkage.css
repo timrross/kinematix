@@ -90,6 +90,23 @@
 .titleblock { fill: rgba(21, 18, 13, 0.72); stroke: var(--hair-2); }
 .titleblock-key { fill: var(--graphite); font-family: var(--mono); font-size: 11px; letter-spacing: 0.12em; }
 .titleblock-val { fill: var(--ink); font-family: var(--mono); font-size: 13px; font-weight: 600; }
+/* Where the design came from — a caption on the name, never competing with it. */
+.titleblock-source { fill: var(--faint); font-weight: 400; }
+
+/* State LED: the same three colours the panel uses, so a glance at the drawing
+   and a glance at the readout agree. */
+.tb-led { fill: currentColor; filter: drop-shadow(0 0 5px currentColor); }
+.tb-led.ok { color: var(--ok); }
+.tb-led.warn { color: var(--warn); }
+.tb-led.bad { color: var(--invalid); }
+
+/* Revision stamp. Quiet while the design still matches what was loaded, amber
+   the moment it drifts — the one loud mark in an otherwise hairline block. */
+.titleblock-stamp {
+  font-family: var(--mono); font-size: 10px; letter-spacing: 0.18em; font-weight: 600;
+  fill: var(--faint);
+}
+.titleblock-stamp.edited { fill: var(--accent); }
 
 .legend { pointer-events: none; }
 .legend-label { fill: var(--graphite); font-family: var(--mono); font-size: 13px; }
