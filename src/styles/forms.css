@@ -7,19 +7,13 @@
 .coords .field { flex: 1; }
 .options { align-items: center; }
 
-/* Native number spinners render in browser chrome that fights the instrument
-   look, and they only appear on hover — so they are never a discoverable
-   affordance anyway. Suppressed; arrow keys and `step` still work. */
-.field input[type="number"]::-webkit-outer-spin-button,
-.field input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; appearance: none; margin: 0; }
-.field input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
 .field input:disabled { opacity: 0.45; cursor: default; }
 
 /* A caption under a control: where to measure from, or what the control does.
    Sentence case and sans — it is prose, not an instrument reading. */
 .field-note {
   font-family: var(--display); font-size: var(--t-tiny); line-height: 1.4;
-  color: var(--faint); letter-spacing: 0; text-transform: none;
+  color: var(--graphite); letter-spacing: 0; text-transform: none; margin: 0;
 }
 
 /* ── Disclosure sections (Collapsible) ──
@@ -56,16 +50,26 @@
   background: color-mix(in srgb, var(--accent) 7%, transparent);
   border-radius: 0 var(--radius) var(--radius) 0;
 }
-.origin-note { margin: -4px 0 10px; }
-.options-note, .stroke-row .field-note { flex: 1 0 100%; margin: 0; }
-.stroke-head { font-family: var(--mono); letter-spacing: 0.04em; color: var(--graphite); }
-.stroke-val { color: var(--ink); font-weight: 600; }
-.stroke-row .field { flex: 1 0 100%; gap: var(--s-2); margin-bottom: var(--s-2); }
+.editor { display: flex; flex-direction: column; gap: var(--s-4); }
+.editor .editor-row { margin: 0; justify-content: space-between; }
+.editor-block .name-input { width: 100%; }
+.editor-block .pivot-blurb { margin: var(--s-2) 0 0; }
+.stroke-field { display: flex; flex-direction: column; gap: var(--s-3); }
+.stroke-field input[type="range"] { width: 100%; margin: var(--s-2) 0; }
+.stroke-head { display: flex; align-items: center; justify-content: space-between; font-size: var(--t-body); }
+.guess-tag { margin-left: 6px; font-style: normal; color: var(--warn); }
+.field .link-btn { font-size: var(--t-small); color: var(--graphite); }
 
 .preset-field select { padding: 8px 10px; font-family: var(--mono); font-size: var(--t-small); }
 
-@media (max-width: 979px) {
-  .field input, .field select { min-height: var(--touch); }
+@media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+  .field input:not([type="range"]), .field select, .with-unit .number-input { min-height: var(--touch); font-size: 16px; }
+  .name-input { font-size: 16px; min-height: var(--touch); }
+  .check { min-height: var(--touch); }
+  .btn { min-height: var(--touch); }
+  .link-btn { min-height: 32px; }
+  input[type="range"]::-webkit-slider-thumb { width: 26px; height: 26px; }
+  input[type="range"]::-moz-range-thumb { width: 24px; height: 24px; }
   .check input { width: 20px; height: 20px; }
   .collapsible > summary { min-height: var(--touch); }
 }

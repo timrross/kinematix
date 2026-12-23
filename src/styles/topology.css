@@ -4,10 +4,7 @@
   display: flex; align-items: center; gap: 11px; padding: var(--s-4) var(--s-5);
   border: 1px solid var(--hair-2); border-radius: var(--radius); background: var(--bed);
 }
-/* The badge's status lamp. Colour comes from .dof-ok/.dof-warn/.dof-bad on the
-   parent, so the dot and its border always agree. (Lives here rather than in the
-   header now that the bezel has no LED of its own — the drawing's title block
-   uses its own SVG lamp, .tb-led.) */
+/* Colour comes from .dof-* on the parent, so the dot and border always agree. */
 .dof-badge .led {
   width: 10px; height: 10px; border-radius: 50%; flex: none;
   background: currentColor; box-shadow: 0 0 8px currentColor;
@@ -21,15 +18,6 @@
 .notice {
   margin: 0; padding: var(--s-3) 11px; font-size: var(--t-small); color: var(--on-oil); font-weight: 500;
   background: var(--warn); border-radius: var(--radius);
-}
-
-/* The active tool's instruction, as text. It used to live only in a `title`
-   tooltip — invisible on every touch device. */
-.tool-hint {
-  margin: 0; padding: var(--s-2) var(--s-3);
-  font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.02em; line-height: 1.4;
-  color: var(--accent); border: 1px dashed color-mix(in srgb, var(--accent) 40%, transparent);
-  border-radius: var(--radius);
 }
 
 .topo-section { background: var(--bed); border: 1px solid var(--hair); border-radius: var(--radius); padding: var(--s-4); }
@@ -57,16 +45,49 @@
   background: color-mix(in srgb, var(--accent) 15%, transparent);
 }
 
-.trace-details .collapsible-body { margin-top: var(--s-3); }
-.trace-controls { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
-.calib-active { display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap; font-size: var(--t-small); color: var(--blueprint); font-family: var(--mono); }
-.calib-step {
-  flex-direction: column; align-items: stretch; gap: 7px;
-  padding: 11px; border: 1px solid var(--blueprint); border-radius: var(--radius);
-  background: color-mix(in srgb, var(--blueprint) 12%, var(--bed));
+.trace-section { display: flex; flex-direction: column; gap: var(--s-4); }
+.role-name .name-input { width: 100%; }
+
+/* ── Guided trace ── */
+.guide { display: flex; flex-direction: column; gap: var(--s-5); }
+.guide h2 { font-size: 20px; }
+.guide .muted-note { font-size: 14px; }
+.guide .muted-note b { color: var(--ink); }
+.guide-steps { display: flex; list-style: none; margin: 0; padding: 0; gap: var(--s-2); }
+.guide-steps li { flex: 1; padding-top: var(--s-2); border-top: 3px solid var(--hair-2); font-size: var(--t-small); color: var(--graphite); }
+.guide-steps .done { border-color: var(--blueprint-dim); }
+.guide-steps .now { border-color: var(--blueprint); color: var(--ink); font-weight: 600; }
+.layout-list { display: flex; flex-direction: column; gap: var(--s-3); }
+.layout-btn {
+  display: flex; flex-direction: column; gap: 2px; text-align: left; padding: var(--s-4) var(--s-5);
+  background: var(--bed); border: 1px solid var(--hair-2); border-radius: var(--radius);
 }
-.calib-step strong { color: var(--ink); font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.08em; text-transform: uppercase; }
-.calib-step span { color: var(--ink); font-family: var(--display); font-size: var(--t-body); line-height: 1.4; }
+.layout-btn:hover { border-color: var(--blueprint); background: var(--raised); }
+.layout-btn b { font-size: var(--t-lead); font-weight: 600; }
+.layout-btn span { font-size: var(--t-body); color: var(--graphite); line-height: 1.45; }
+.place-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--hair-2); border-radius: var(--radius); overflow: hidden; }
+.place-list li + li { border-top: 1px solid var(--hair); }
+.place-list button {
+  width: 100%; min-height: 42px; display: flex; align-items: center; gap: var(--s-4); padding: var(--s-3) var(--s-4);
+  background: var(--bed); border: none; text-align: left; font-size: 14px; color: var(--graphite);
+}
+.place-list button:hover { background: var(--raised); }
+.place-list i { flex: none; width: 16px; font-style: normal; color: var(--ok); }
+.place-list span { flex: 1; }
+.place-list b { font-weight: 500; }
+.place-list small { display: block; font-size: var(--t-body); line-height: 1.4; }
+.place-list em { font-style: normal; font-size: var(--t-small); }
+.place-list .done button { color: var(--ink); }
+.place-list .now button { background: color-mix(in srgb, var(--blueprint) 16%, var(--bed)); color: var(--ink); }
+.place-list .now b { font-weight: 600; }
+.check-row { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-2) var(--s-5); align-items: start; }
+.check-val { font-family: var(--mono); font-size: 18px; line-height: 38px; color: var(--ink); }
+.check-verdict { grid-column: 1 / -1; margin: 0; font-size: var(--t-body); line-height: 1.5; }
+.check-verdict.ok { color: var(--ok); }
+.check-verdict.warn { color: var(--warn); }
+.check-verdict.bad { color: var(--invalid); }
+.guide-foot { display: flex; flex-wrap: wrap; gap: var(--s-3); padding-top: var(--s-4); border-top: 1px solid var(--hair); }
+.notice .link-btn { color: inherit; font-weight: 600; }
 
 /* No inner scroll: the count in the heading has to match what you can see, and
    a 190px clipped list with no scrollbar cue silently hid rows. The panel
@@ -87,9 +108,9 @@
 .dot.fixed { background: var(--pivot-fixed); }
 .dot.free { background: var(--pivot-free); }
 
-@media (max-width: 979px) {
-  .mode-btn, .tool-btn { min-height: var(--touch); }
+@media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+  .place-list button { min-height: var(--touch); }
   .role-grid .btn { min-height: var(--touch); }
-  .list-del { min-width: 36px; min-height: 36px; }
-  .list-name { min-height: 36px; }
+  .list-del { min-width: var(--touch); min-height: var(--touch); }
+  .list-name { min-height: var(--touch); }
 }

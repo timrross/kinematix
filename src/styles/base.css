@@ -50,6 +50,10 @@ button { cursor: pointer; }
   border-color: var(--oil-edge); color: var(--on-oil); font-weight: 600;
 }
 .btn-primary:hover { background: linear-gradient(180deg, var(--oil-press), var(--oil)); color: var(--on-oil); }
+.btn-quiet { background: none; border-color: transparent; color: var(--graphite); }
+.btn-row { display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.link-btn { background: none; border: none; padding: 0; color: var(--ink); font-size: inherit; text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.link-btn:hover { color: var(--oil); }
 .btn-danger { color: var(--invalid); border-color: color-mix(in srgb, var(--invalid) 40%, var(--hair-2)); }
 .btn-danger:hover { background: color-mix(in srgb, var(--invalid) 12%, transparent); border-color: var(--invalid); color: #fff; }
 
@@ -64,7 +68,23 @@ button { cursor: pointer; }
 }
 .field select { font-family: var(--display); }
 .field input:focus, .field select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent); }
-.unit { color: var(--graphite); }
+.unit { color: var(--graphite); font-size: var(--t-small); }
+.number-input {
+  background: var(--chassis); border: 1px solid var(--hair-2); border-radius: var(--radius);
+  padding: 6px 8px; font-size: var(--t-body); color: var(--ink);
+  font-family: var(--mono); font-variant-numeric: tabular-nums;
+}
+.number-input:disabled { opacity: 0.5; }
+.with-unit { display: inline-flex; align-items: center; gap: var(--s-2); }
+.with-unit .number-input { width: 68px; text-align: right; }
+/* A name you can edit: looks like text until you reach for it. */
+.name-input {
+  background: none; border: 1px solid transparent; border-radius: var(--radius);
+  margin-left: -7px; padding: 4px 6px; font-weight: 600; font-size: var(--t-lead); color: var(--ink); text-overflow: ellipsis;
+}
+.ts-name .name-input { field-sizing: content; }
+.name-input:hover { border-color: var(--hair-2); }
+.name-input:focus { background: var(--chassis); border-color: var(--accent); outline: none; }
 
 .check { display: flex; align-items: center; gap: 7px; font-size: var(--t-small); color: var(--ink); cursor: pointer; }
 .check input { accent-color: var(--accent); width: 16px; height: 16px; }

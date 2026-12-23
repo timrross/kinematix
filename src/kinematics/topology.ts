@@ -136,8 +136,30 @@ export function setFixed(d: Design, id: string, fixed: boolean): Design {
   return out;
 }
 
+/**
+ * Hand the rear-axle job to another pivot. The wheel comes with it, so the pivot
+ * drops to axle height, and the wheelbase absorbs the move: the front wheel
+ * stays where it is.
+ */
 export function setAxle(d: Design, id: string): Design {
-  return { ...cloneDesign(d), axleId: id };
+  const next = d.points.find((p) => p.id === id);
+  if (!next) return d;
+  const out = moveAxle({ ...cloneDesign(d), axleId: id }, next.x, getPoint(d, d.axleId).x);
+  getPoint(out, id).y = out.metrics.rearTyreRadius;
+  return out;
+}
+
+/**
+ * Slide the rear axle to `x`. The rear wheel stays on the ground and the front
+ * wheel stays put, so what changes is the wheelbase (and the chainstay).
+ */
+export function moveAxle(d: Design, x: number, fromX = getPoint(d, d.axleId).x): Design {
+  const out = cloneDesign(d);
+  const a = getPoint(out, out.axleId);
+  a.x = x;
+  const wheelbase = Math.max(1, Math.round((out.metrics.wheelbase + x - fromX) * 100) / 100);
+  out.metrics = { ...out.metrics, wheelbase };
+  return out;
 }
 
 export function setBb(d: Design, id: string): Design {
@@ -152,22 +174,4 @@ export function setShockEnd(d: Design, which: 'frame' | 'link', id: string): Top
   const out = cloneDesign(d);
   out.shock = { ...out.shock, [which]: id };
   return { design: recomputeEyeToEye(out), ok: true };
-}
-
-// --- photo-trace calibration ------------------------------------------------
-
-/**
- * Scale from a known reference. Given two points clicked on the photo (in image
- * pixels) and the real distance between them in mm, returns mm-per-image-pixel.
- * This is the explicit calibration that keeps a traced design honest despite a
- * photo's perspective error. Returns 0 for a degenerate (zero-length) reference.
- */
-export function calibrateScale(
-  pxA: { x: number; y: number },
-  pxB: { x: number; y: number },
-  realMm: number,
-): number {
-  const pxDist = Math.hypot(pxB.x - pxA.x, pxB.y - pxA.y);
-  if (pxDist <= 0) return 0;
-  return realMm / pxDist;
 }

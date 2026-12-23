@@ -8,3 +8,4 @@
 .boundary-card p { color: var(--graphite); font-size: 14px; margin: 0 0 var(--s-4); }
 .boundary-detail { font-family: var(--mono); font-size: var(--t-small); color: var(--warn); word-break: break-word; }
 .boundary-card .btn { margin-top: var(--s-2); }
+.boundary-card .btn-row { justify-content: center; }

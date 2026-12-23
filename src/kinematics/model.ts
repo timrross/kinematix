@@ -79,13 +79,48 @@ export interface MetricInputs {
   /** Sag as a percentage of travel: where the headline numbers are read. */
   sagPercent?: number;
   /**
-   * Whether the user has adjusted these from the preset defaults. When false,
-   * the UI flags anti-squat / anti-rise as estimates.
+   * Which of the figures above the rider has actually supplied. Anything not
+   * listed is a stock guess, and every metric that leans on it is flagged as an
+   * estimate. Tracked per field, so moving the rear axle (which sets the
+   * wheelbase) can't quietly vouch for the rider's weight as well.
    */
-  touched: boolean;
+  known?: KnownInput[];
 }
 
+export type KnownInput = 'chainringTeeth' | 'cogTeeth' | 'cogHeight' | 'wheelbase';
+
 export const DEFAULT_SAG_PERCENT = 30;
+
+/** Stock figures for a 29er trail bike, used until the rider supplies better. */
+export function defaultMetrics(): MetricInputs {
+  return {
+    chainringTeeth: 32,
+    cogTeeth: 32,
+    cogHeight: 1050,
+    wheelbase: 1240,
+    rearTyreRadius: 367,
+    frontTyreRadius: 367,
+  };
+}
+
+const BRAKING_INPUTS: KnownInput[] = ['cogHeight', 'wheelbase'];
+const PEDALLING_INPUTS: KnownInput[] = [...BRAKING_INPUTS, 'chainringTeeth', 'cogTeeth'];
+
+/** The inputs a metric depends on that are still stock guesses. */
+export function guessedInputs(m: MetricInputs, metric: string): KnownInput[] {
+  const needs =
+    metric === 'antiSquat' ? PEDALLING_INPUTS
+      : metric === 'antiRise' ? BRAKING_INPUTS
+        : metric === 'kickback' ? (['chainringTeeth', 'cogTeeth'] as KnownInput[])
+          : [];
+  return needs.filter((k) => !m.known?.includes(k));
+}
+
+/** Record that the rider has supplied these figures. */
+export function markKnown(m: MetricInputs, keys: string[]): MetricInputs {
+  const add = PEDALLING_INPUTS.filter((k) => keys.includes(k) || m.known?.includes(k));
+  return add.length ? { ...m, known: add } : m;
+}
 
 export interface Design {
   /** Schema version, for forward-compatible save files / share links. */
@@ -128,6 +163,6 @@ export function cloneDesign(design: Design): Design {
     points: design.points.map((p) => ({ ...p })),
     links: design.links.map((l) => ({ ...l })),
     shock: { ...design.shock },
-    metrics: { ...design.metrics },
+    metrics: { ...design.metrics, ...(design.metrics.known ? { known: [...design.metrics.known] } : {}) },
   };
 }

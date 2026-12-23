@@ -22,6 +22,7 @@
 .actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin-left: auto; }
 .btn-compact { display: inline-flex; align-items: center; gap: var(--s-2); }
 /* The icon only earns its place once the label is gone (see the mobile rules). */
+.btn-cam { flex: none; }
 .btn-ico { display: none; font-size: var(--t-body); line-height: 1; }
 
 /* ── Toast ────────────────────────────────────────────────────────────────
@@ -48,18 +49,30 @@
    A 160px sticky header on a phone eats a fifth of the screen. Below 980px the
    actions collapse to one nowrap row of finger-sized icon buttons. */
 @media (max-width: 979px) {
-  .topbar { gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-3); }
+  /* Pinned space on a phone belongs to the drawing, so the header scrolls away. */
+  .topbar { position: relative; gap: var(--s-2) var(--s-3); padding: var(--s-2) var(--s-3); }
   .brand { gap: var(--s-2); }
   .logo-mark { width: 24px; height: 24px; }
   .actions { order: 4; width: 100%; flex-wrap: nowrap; gap: var(--s-1); margin-left: 0; }
   .actions .btn { flex: none; min-width: var(--touch); min-height: var(--touch); justify-content: center; padding: 0 var(--s-2); }
   .btn-ico { display: inline; }
   .btn-txt { display: none; }
-  .preset-field { flex: 1 1 auto; min-width: 0; }
+  .btn-cam { width: 20px; height: 20px; }
+  .field.preset-field { flex: 1 1 0; min-width: 0; }
   .preset-field select { min-height: var(--touch); padding: 0 var(--s-2); font-size: var(--t-small); }
   .toast { right: var(--s-3); max-width: calc(100vw - 2 * var(--s-3)); }
 }
 @media (max-width: 560px) {
   .tagline { display: none; }
   .topbar h1 { font-size: var(--t-body); letter-spacing: 0.12em; }
+}
+/* Held sideways, height is what's scarce: everything on one row. */
+@media (min-width: 640px) and (max-width: 979px) and (max-height: 500px) {
+  .tagline { display: none; }
+  .topbar { flex-wrap: nowrap; }
+  .actions { width: auto; flex: 1; justify-content: flex-end; }
+}
+/* The header scrolls away when stacked, so messages come up from the bottom. */
+@media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+  .toast { position: fixed; top: auto; bottom: var(--s-5); left: var(--s-3); right: var(--s-3); max-width: none; justify-content: space-between; align-items: center; }
 }

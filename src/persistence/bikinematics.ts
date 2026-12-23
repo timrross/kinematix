@@ -16,7 +16,7 @@
  * manufacturer geometry — the imported design is flagged as such.
  */
 
-import { distance, getPoint, type Design, type Link, type Point } from '../kinematics/model';
+import { distance, getPoint, type Design, type KnownInput, type Link, type Point } from '../kinematics/model';
 import { validateDesign } from './serialize';
 
 interface BkPoint {
@@ -122,6 +122,14 @@ export function fromBiKinematics(obj: unknown): Design {
   }
   if (!(wheelbase > 0)) wheelbase = 1240;
 
+  // Only vouch for figures the file really carries; the rest are our defaults.
+  const has = (v: unknown) => Number.isFinite(num(v, NaN));
+  const known: KnownInput[] = [];
+  if (has(params.chainring_teeth)) known.push('chainringTeeth');
+  if (has(params.cassette_teeth)) known.push('cogTeeth');
+  if (has(params.cog_height)) known.push('cogHeight');
+  if (has(params.wheelbase) || front) known.push('wheelbase');
+
   const design: Design = {
     version: 1,
     name: String(params.name ?? 'Imported bike'),
@@ -140,7 +148,7 @@ export function fromBiKinematics(obj: unknown): Design {
       wheelbase: Math.round(wheelbase),
       rearTyreRadius: tyreR,
       frontTyreRadius: tyreR,
-      touched: true,
+      ...(known.length ? { known } : {}),
     },
   };
 

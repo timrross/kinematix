@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   addPoint, removePoint, addLink, removeLink, setFixed, setAxle, setBb,
-  setShockEnd, recomputeEyeToEye, computeMobility, isComplete, calibrateScale,
+  setShockEnd, recomputeEyeToEye, computeMobility, isComplete, moveAxle,
 } from './topology';
 import { singlePivot, horstLink, shortLink, vitusSommet, newDesign } from './presets';
 import { buildSystem } from './solver';
@@ -128,14 +128,18 @@ describe('topology — completeness gate', () => {
   });
 });
 
-describe('topology — calibration math', () => {
-  it('returns mm per pixel from two reference points and a real distance', () => {
-    // 800 px apart, real wheelbase 1255 mm → 1.56875 mm/px
-    expect(calibrateScale({ x: 100, y: 50 }, { x: 900, y: 50 }, 1255)).toBeCloseTo(1255 / 800, 9);
-    // diagonal reference
-    expect(calibrateScale({ x: 0, y: 0 }, { x: 300, y: 400 }, 500)).toBeCloseTo(1, 9); // dist 500px
-    // degenerate
-    expect(calibrateScale({ x: 10, y: 10 }, { x: 10, y: 10 }, 500)).toBe(0);
+describe('topology — the rear axle', () => {
+  it('slides along the ground: the front wheel stays put, so the wheelbase follows', () => {
+    const d = horstLink();
+    const front = getPoint(d, d.axleId).x - d.metrics.wheelbase;
+    const m = moveAxle(d, 480);
+    expect(getPoint(m, m.axleId).x - m.metrics.wheelbase).toBeCloseTo(front, 6);
+    expect(getPoint(m, m.axleId).y).toBe(getPoint(d, d.axleId).y);
+    expect(d.metrics.wheelbase).toBe(horstLink().metrics.wheelbase); // input untouched
+  });
+  it('a newly assigned axle is put on its wheel', () => {
+    const m = setAxle(horstLink(), 'horst');
+    expect(getPoint(m, 'horst').y).toBe(m.metrics.rearTyreRadius);
   });
 });
 

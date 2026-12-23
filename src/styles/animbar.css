@@ -1,5 +1,5 @@
 /* ── Animation bar ── */
-.anim-bar { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--s-5) var(--s-5); }
+.anim-bar { display: flex; align-items: center; gap: var(--s-4); padding: var(--s-2) var(--s-5); border-top: 1px solid var(--hair-2); }
 .play-btn {
   flex: none; width: var(--touch); height: var(--touch); border-radius: 50%;
   background: var(--bed-2); border: 1px solid var(--hair-2);
@@ -7,11 +7,19 @@
   transition: border-color .15s, box-shadow .15s;
 }
 .play-btn:hover { border-color: var(--oil); box-shadow: 0 0 12px rgba(242, 163, 60, 0.25); }
-.scrub { flex: 1; }
-.travel-readout { flex: none; min-width: 110px; text-align: right; color: var(--graphite); font-size: var(--t-small); }
+.scrub-wrap { flex: 1; position: relative; display: flex; align-items: center; min-width: 60px; }
+.scrub { width: 100%; margin: 0; }
+.sag-tick { position: absolute; top: 50%; width: 2px; height: 18px; margin: -9px 0 0 -1px; background: var(--ink); opacity: 0.55; pointer-events: none; }
+.sag-set { display: flex; align-items: center; gap: var(--s-2); flex: none; }
+.sag-set .number-input { width: 46px; text-align: right; }
+.travel-readout { flex: none; min-width: 92px; text-align: right; color: var(--graphite); font-size: var(--t-small); }
 .travel-readout strong { color: var(--ink); font-size: var(--t-lead); font-weight: 600; }
 
-@media (max-width: 560px) {
-  .anim-bar { padding: var(--s-2) var(--s-4) var(--s-4); gap: var(--s-3); }
+@media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+  .anim-bar { padding: var(--s-3) var(--s-4); gap: var(--s-3); flex-wrap: wrap; }
+  .scrub-wrap { min-height: var(--touch); }
   .travel-readout { min-width: 84px; }
+  .sag-set { width: 100%; }
+  .sag-set .btn { flex: 1; min-height: var(--touch); }
+  .sag-set .number-input { width: 64px; min-height: var(--touch); font-size: 16px; }
 }

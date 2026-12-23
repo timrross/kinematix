@@ -19,6 +19,10 @@ export interface MetricMeta {
   referenceY?: number;
   referenceLabel?: string;
   equalAspect?: boolean;
+  flipX?: boolean;
+  minSpan?: number;
+  /** Unit shown beside the metric's name. */
+  unit: string;
   format: (y: number) => string;
   build: (m: Metrics) => PlotPoint[];
 }
@@ -31,6 +35,8 @@ export const METRICS: MetricMeta[] = [
     explainer: EXPLAINERS.leverage,
     xLabel: 'wheel travel (mm)',
     yLabel: 'leverage',
+    unit: 'wheel mm per shock mm',
+    minSpan: 0.5,
     format: (y) => y.toFixed(2),
     build: (m) => m.leverage.map((p) => ({ x: p.travel, y: p.lr })),
   },
@@ -39,9 +45,11 @@ export const METRICS: MetricMeta[] = [
     label: 'Axle path',
     color: 'var(--c-axle)',
     explainer: EXPLAINERS.axlePath,
-    xLabel: 'rearward (mm) →',
+    xLabel: '← rearward (mm)',
     yLabel: 'up (mm)',
+    unit: 'mm up',
     equalAspect: true,
+    flipX: true,
     format: (y) => `${y.toFixed(0)} mm`,
     build: (m) => m.axlePath.map((p) => ({ x: p.rearward, y: p.vertical })),
   },
@@ -52,8 +60,10 @@ export const METRICS: MetricMeta[] = [
     explainer: EXPLAINERS.antiSquat,
     xLabel: 'wheel travel (mm)',
     yLabel: 'anti-squat (%)',
+    unit: '%',
+    minSpan: 20,
     referenceY: 100,
-    referenceLabel: '100%',
+    referenceLabel: '100% = level',
     format: (y) => `${y.toFixed(0)}%`,
     build: (m) => m.antiSquat.map((p) => ({ x: p.travel, y: p.percent })),
   },
@@ -64,6 +74,8 @@ export const METRICS: MetricMeta[] = [
     explainer: EXPLAINERS.antiRise,
     xLabel: 'wheel travel (mm)',
     yLabel: 'anti-rise (%)',
+    unit: '%',
+    minSpan: 20,
     referenceY: 100,
     referenceLabel: '100%',
     format: (y) => `${y.toFixed(0)}%`,
@@ -76,6 +88,8 @@ export const METRICS: MetricMeta[] = [
     explainer: EXPLAINERS.kickback,
     xLabel: 'wheel travel (mm)',
     yLabel: 'kickback (°)',
+    unit: 'degrees',
+    minSpan: 5,
     format: (y) => `${y.toFixed(1)}°`,
     build: (m) => m.kickback.map((p) => ({ x: p.travel, y: p.degrees })),
   },

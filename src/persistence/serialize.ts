@@ -1,16 +1,22 @@
 /**
  * Save / load / share. A design is plain JSON, so:
  *  - download/upload is just a Blob of that JSON;
- *  - sharing is the same JSON, compressed into the URL hash (no backend);
+ *  - sharing is the same JSON, base64-encoded into the URL hash (no backend);
  *  - localStorage auto-restores the last session.
  *
  * The encoding is intentionally simple and dependency-free. We URI-encode the
  * JSON and base64 it for the hash so links survive copy/paste.
  */
 
-import type { Design } from '../kinematics/model';
+import {
+  defaultMetrics, markKnown, type Design, type MetricInputs, type Point,
+} from '../kinematics/model';
 
 export const STORAGE_KEY = 'kinematix:lastDesign';
+/** The design the current one is being compared against. */
+const COMPARE_KEY = 'kinematix:compareTo';
+/** The last design that had to be set aside, so a reset never destroys work. */
+const BACKUP_KEY = 'kinematix:setAside';
 const HASH_PREFIX = '#d=';
 
 /** Round-trip-safe pretty JSON for file download. */
@@ -28,6 +34,10 @@ export function jsonToDesign(json: string): Design {
  * link fails loudly here rather than throwing deep in the solver (which would
  * white-screen the app). Every id referenced by a link, the shock, the axle and
  * the bottom bracket must resolve to a real point.
+ *
+ * Damage that has an obvious repair (a missing name, a missing or nonsensical
+ * wheelbase) is repaired instead: refusing a rider's design over it helps no one.
+ * The result is a clean copy, so nothing unchecked reaches the UI.
  */
 export function validateDesign(obj: unknown): Design {
   if (!obj || typeof obj !== 'object') throw new Error('Not a design');
@@ -64,7 +74,46 @@ export function validateDesign(obj: unknown): Design {
     throw new Error('Shock length/stroke is invalid');
   }
 
-  return d as Design;
+  const links = d.links.map((l, i) => ({ id: typeof l.id === 'string' && l.id ? l.id : `l-${i + 1}`, a: l.a, b: l.b }));
+  // Link ids are only handles; repeats would make "delete this bar" ambiguous.
+  const seen = new Set<string>();
+  for (const l of links) {
+    while (seen.has(l.id)) l.id += '_';
+    seen.add(l.id);
+  }
+
+  return {
+    version: 1,
+    name: text(d.name) ?? 'Untitled bike',
+    ...(text(d.note) ? { note: text(d.note) } : {}),
+    points: d.points.map((p): Point => ({ id: p.id, name: text(p.name) ?? p.id, x: p.x, y: p.y, fixed: !!p.fixed })),
+    links,
+    shock: { frame: d.shock.frame, link: d.shock.link, eyeToEye: d.shock.eyeToEye, stroke: d.shock.stroke },
+    axleId: d.axleId,
+    bbId: d.bbId,
+    metrics: cleanMetrics(d.metrics),
+  };
+}
+
+function text(v: unknown): string | undefined {
+  return typeof v === 'string' && v.trim() ? v.slice(0, 600) : undefined;
+}
+
+function cleanMetrics(raw: Partial<MetricInputs>): MetricInputs {
+  let out = defaultMetrics();
+  const known = Array.isArray(raw.known) ? raw.known : [];
+  const good: string[] = [];
+  for (const k of Object.keys(out) as (keyof ReturnType<typeof defaultMetrics>)[]) {
+    const v = raw[k];
+    if (typeof v === 'number' && Number.isFinite(v) && v > 0) {
+      out = { ...out, [k]: v };
+      // A figure we had to replace can't still count as the rider's own.
+      if (known.includes(k as never)) good.push(k);
+    }
+  }
+  const sag = raw.sagPercent;
+  if (typeof sag === 'number' && sag >= 5 && sag <= 60) out.sagPercent = sag;
+  return markKnown(out, good);
 }
 
 // --- URL hash sharing -------------------------------------------------------
@@ -101,20 +150,55 @@ export function designFromHash(hash: string): Design | null {
 
 // --- localStorage -----------------------------------------------------------
 
-export function saveLast(design: Design): void {
+function write(key: string, design: Design): void {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(design));
+    localStorage.setItem(key, JSON.stringify(design));
   } catch {
     /* storage may be unavailable (private mode); ignore */
   }
 }
 
-export function loadLast(): Design | null {
+function read(key: string): Design | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    return validateDesign(JSON.parse(raw));
+    const raw = localStorage.getItem(key);
+    return raw ? validateDesign(JSON.parse(raw)) : null;
   } catch {
     return null;
   }
+}
+
+export const saveLast = (design: Design) => write(STORAGE_KEY, design);
+export const loadLast = () => read(STORAGE_KEY);
+export const saveCompare = (design: Design) => write(COMPARE_KEY, design);
+export const loadCompare = () => read(COMPARE_KEY);
+
+/** The saved session exactly as stored, readable or not, for a rescue download. */
+export function rawLast(): string | null {
+  try {
+    return localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Move the saved session out of the way without destroying it. */
+export function setLastAside(): void {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) localStorage.setItem(BACKUP_KEY, raw);
+    localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(COMPARE_KEY);
+  } catch {
+    /* ignore */
+  }
+}
+
+/** Hand the rider a file. */
+export function downloadText(filename: string, body: string): void {
+  const url = URL.createObjectURL(new Blob([body], { type: 'application/json' }));
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  URL.revokeObjectURL(url);
 }

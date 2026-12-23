@@ -1,91 +1,62 @@
 /**
- * The Build-mode panel: a plain-language health check on the linkage, role
- * assignment for the selected pivot, the pivot/link lists, and photo tracing.
- * Replaces the metrics + pivot-editor panels while building.
+ * The Build-mode panel: whether the linkage works, the selected pivot's job, and
+ * the pivot/bar lists. While a photo is being traced, the guide takes its place.
  *
  * Copy rule: no "DOF", no "constrained". A linkage is floppy, locked solid,
- * jammed, or working — and every diagnosis names the tool that fixes it.
- * Ordering rule: status, then the selected pivot, then the lists. Photo tracing
- * is a once-per-design setup step, so it sits last and starts closed.
+ * jammed, or working, and every diagnosis names the tool that fixes it.
  */
 
-import { useRef } from 'react';
 import type { Design } from '../kinematics/model';
-import type { SweepResult } from '../kinematics/sweep';
-import { computeMobility } from '../kinematics/topology';
-import { useStore, type Tool } from '../state/store';
-import Collapsible from './Collapsible';
+import type { Metrics } from '../kinematics/metrics';
+import type { Health } from '../kinematics/health';
+import { useStore } from '../state/store';
+import TextField from './TextField';
+import TraceGuidePanel, { PhotoSettings } from './TraceGuidePanel';
 
-interface Props {
-  design: Design;
-  sweep: SweepResult;
-}
-
-/** The active tool's instruction, shown as text — `title` tooltips never appear on touch. */
-const TOOL_HINT: Record<Tool, string> = {
-  select: 'Select — drag a pivot to move it.',
-  add: 'Add — tap empty space to drop in a new pivot.',
-  link: 'Link — tap two pivots to join them with a bar.',
-  delete: 'Delete — tap a pivot or a bar to remove it.',
-};
-
-export default function TopologyPanel({ design, sweep }: Props) {
+export default function TopologyPanel({ health, metrics }: { health: Health; metrics: Metrics | null }) {
+  const design = useStore((s) => s.design);
   const selectedId = useStore((s) => s.selectedId);
-  const notice = useStore((s) => s.notice);
   const trace = useStore((s) => s.trace);
-  const calibrating = useStore((s) => s.calibrating);
-  const calibrationFirst = useStore((s) => s.calibrationFirst);
-  const tool = useStore((s) => s.tool);
-  const linkAnchor = useStore((s) => s.linkAnchor);
+  const guide = useStore((s) => s.guide);
   const {
     selectPoint, removePivot, togglePointFixed, assignAxle, assignBb, assignShockEnd,
-    loadTraceImage, setTraceOpacity, clearTrace, startCalibration, cancelCalibration,
+    clearTrace, startCalibration, resumeGuide, renamePoint, removeLinkById,
   } = useStore.getState();
-
-  const fileRef = useRef<HTMLInputElement>(null);
-
   const selected = design.points.find((p) => p.id === selectedId) ?? null;
-  const status = healthStatus(design, sweep);
-  const toolHint = tool === 'link' && linkAnchor
-    ? 'Link — now tap the second pivot.'
-    : TOOL_HINT[tool];
 
-  function onPhoto(e: React.ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => loadTraceImage(String(reader.result), img.naturalWidth, img.naturalHeight);
-      img.src = String(reader.result);
-    };
-    reader.readAsDataURL(file);
-    e.target.value = '';
-  }
+  if (guide && trace) return <TraceGuidePanel guide={guide} metrics={metrics} health={health} />;
 
   return (
     <div className="topology-panel">
-      <div className={`dof-badge dof-${status.kind}`}>
+      <div className={`dof-badge dof-${health.kind}`}>
         <span className="led" />
         <div>
-          <div className="dof-title">{status.title}</div>
-          <div className="dof-sub">{status.sub}</div>
+          <div className="dof-title">{health.title}</div>
+          <div className="dof-sub">{health.advice}</div>
         </div>
       </div>
 
-      {notice && <p className="notice">{notice}</p>}
-
-      <p className="tool-hint" aria-live="polite">{toolHint}</p>
+      {trace && (
+        <section className="topo-section trace-section">
+          <h3>Photo</h3>
+          <PhotoSettings />
+          <div className="btn-row">
+            <button className="btn" onClick={resumeGuide}>{trace.axles ? 'Check against the real bike' : 'Continue tracing'}</button>
+            {trace.axles && <button className="btn" onClick={startCalibration}>Set the scale again</button>}
+            <button className="btn btn-quiet" onClick={clearTrace}>Remove photo</button>
+          </div>
+        </section>
+      )}
 
       <section className="topo-section">
         <h3>Selected pivot</h3>
         {!selected ? (
-          <p className="muted-note">Tap a pivot on the drawing to give it a job, bolt it to the frame, or delete it.</p>
+          <p className="muted-note">Pick a pivot on the drawing to give it a job, bolt it to the frame, or delete it.</p>
         ) : (
           <div className="role-controls">
             <div className="role-name">
-              {selected.name}
-              <span className="muted-note"> — {selected.fixed ? 'bolted to the frame' : 'moves with the suspension'}</span>
+              <TextField key={selected.id} className="name-input" label="Pivot name" maxLength={40} value={selected.name} onCommit={(v) => renamePoint(selected.id, v)} />
+              <span className="muted-note">{selected.fixed ? 'Bolted to the frame' : 'Moves with the suspension'}</span>
             </div>
             <div className="role-grid">
               <button className="btn" onClick={() => togglePointFixed(selected.id)}>
@@ -102,12 +73,12 @@ export default function TopologyPanel({ design, sweep }: Props) {
                 onClick={() => assignBb(selected.id)}
               />
               <RoleButton
-                label="Shock — frame end"
+                label="Shock, frame end"
                 current={design.shock.frame === selected.id}
                 onClick={() => assignShockEnd('frame', selected.id)}
               />
               <RoleButton
-                label="Shock — moving end"
+                label="Shock, moving end"
                 current={design.shock.link === selected.id}
                 onClick={() => assignShockEnd('link', selected.id)}
               />
@@ -141,40 +112,13 @@ export default function TopologyPanel({ design, sweep }: Props) {
               <span className="list-name">{nameOf(design, l.a)} ↔ {nameOf(design, l.b)}</span>
               <button
                 className="list-del"
-                onClick={() => useStore.getState().removeLinkById(l.id)}
+                onClick={() => removeLinkById(l.id)}
                 aria-label={`Remove the bar between ${nameOf(design, l.a)} and ${nameOf(design, l.b)}`}
               >✕</button>
             </li>
           ))}
         </ul>
       </section>
-
-      <Collapsible className="topo-section trace-details" summary="Trace from a photo">
-        <p className="muted-note">Photos have perspective error — the result is an estimate. Use a side-on drive-side shot with the rear wheel on the left.</p>
-        {!trace ? (
-          <button className="btn" onClick={() => fileRef.current?.click()}>Load bike photo…</button>
-        ) : (
-          <div className="trace-controls">
-            {calibrating ? (
-              <div className="calib-active calib-step">
-                <strong>Set the photo's scale ({calibrationFirst ? '2 of 2' : '1 of 2'})</strong>
-                <span>{calibrationFirst
-                  ? 'Now click where the front tyre touches the ground.'
-                  : 'Click the centre of the front axle on the photo.'}</span>
-                <button className="btn" onClick={cancelCalibration}>Cancel</button>
-              </div>
-            ) : (
-              <button className="btn" onClick={startCalibration}>Set the scale again (front wheel)</button>
-            )}
-            <label className="field">
-              <span>Photo opacity</span>
-              <input type="range" min={0.1} max={1} step={0.05} value={trace.opacity} onChange={(e) => setTraceOpacity(parseFloat(e.target.value))} />
-            </label>
-            <button className="btn" onClick={clearTrace}>Remove photo</button>
-          </div>
-        )}
-        <input ref={fileRef} type="file" accept="image/*" hidden onChange={onPhoto} />
-      </Collapsible>
     </div>
   );
 }
@@ -210,46 +154,4 @@ function roleTags(d: Design, id: string): string[] {
   if (id === d.shock.frame) roles.push('shock, frame end');
   if (id === d.shock.link) roles.push('shock, moving end');
   return roles;
-}
-
-/**
- * The linkage health check. `computeMobility` is a cheap integer: above zero the
- * shape is floppy, below zero it is bolted solid, and zero means one clean
- * movement — which the sweep then confirms actually runs through the travel.
- */
-function healthStatus(design: Design, sweep: SweepResult): { kind: 'ok' | 'warn' | 'bad'; title: string; sub: string } {
-  const m = computeMobility(design);
-  if (m > 0) {
-    const bars = m === 1 ? 'one more bar' : `${m} more bars`;
-    return {
-      kind: 'warn',
-      title: 'Too floppy to move properly',
-      sub: `Nothing holds this shape yet. Use the Link tool to add ${bars} between pivots.`,
-    };
-  }
-  if (m < 0) {
-    const bars = m === -1 ? 'one bar' : `${-m} bars`;
-    return {
-      kind: 'bad',
-      title: 'Locked solid — it can’t move',
-      sub: `There ${m === -1 ? 'is' : 'are'} ${bars} too many. Use the Delete tool on a bar, or let a frame-bolted pivot move.`,
-    };
-  }
-  // mobility 0
-  if (sweep.structurallyValid && sweep.validTo >= 1) {
-    if (sweep.fullyConverged) {
-      return { kind: 'ok', title: 'Working — moves the way a bike does', sub: 'Switch to Tune to see what it rides like.' };
-    }
-    const pct = Math.round((sweep.validTo / Math.max(1, sweep.frames.length - 1)) * 100);
-    return {
-      kind: 'warn',
-      title: 'Jams part-way through the travel',
-      sub: `Only the first ${pct}% works. Drag the pivots that bind further apart.`,
-    };
-  }
-  return {
-    kind: 'warn',
-    title: 'Jams straight away',
-    sub: 'The bars can’t reach where they need to go. Nudge the pivots apart.',
-  };
 }

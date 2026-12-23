@@ -82,3 +82,15 @@ describe('persistence — validation rejects malformed designs', () => {
     expect(() => validateDesign(c)).toThrow(/missing point/);
   });
 });
+
+describe('repairing incomplete designs', () => {
+  it('fills in missing pedalling figures instead of crashing the drawing later', () => {
+    const raw = JSON.parse(JSON.stringify(horstLink()));
+    raw.metrics = {};
+    delete raw.name;
+    const d = validateDesign(raw);
+    expect(d.metrics.wheelbase).toBeGreaterThan(800);
+    expect(d.metrics.known ?? []).toEqual([]);
+    expect(d.name.length).toBeGreaterThan(0);
+  });
+});

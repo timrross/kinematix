@@ -1,10 +1,12 @@
 /**
- * A small, dependency-free SVG line plot. Used for every curve (leverage, axle
- * path, anti-squat, anti-rise, kickback) so the styling stays consistent with
- * the linkage view and the bundle stays tiny.
+ * A small, dependency-free SVG line plot, used for every curve.
+ *
+ * Built for judging change: the "before" curve sits behind as a dashed ghost,
+ * the axes land on round numbers, and while a pivot is being dragged they may
+ * grow but never shrink or slide, so movement on screen is movement in the bike.
  */
 
-import { useMemo } from 'react';
+import { useRef } from 'react';
 
 export interface PlotPoint {
   x: number;
@@ -13,170 +15,144 @@ export interface PlotPoint {
 
 interface Props {
   data: PlotPoint[];
+  /** The same curve for the design being compared against. */
+  before?: PlotPoint[] | null;
   xLabel: string;
   yLabel: string;
-  /** Index of the point to highlight (the live travel position). */
+  /** Index of the live travel position. */
   highlightIndex?: number;
-  /** Optional horizontal reference line (e.g. 100% anti-squat). */
+  /** Index of the sag point. */
+  sagIndex?: number;
   referenceY?: number;
   referenceLabel?: string;
-  /** Format a y value for the readout. */
   format?: (y: number) => string;
   color?: string;
-  /** Keep equal scale on both axes (for the spatial axle path). */
+  /** Same mm-per-pixel on both axes (for the spatial axle path). */
   equalAspect?: boolean;
-  height?: number;
+  /** Mirror x, so rearward is on the left as it is in the drawing. */
+  flipX?: boolean;
+  /** Never zoom the y axis in tighter than this: it would dramatise noise. */
+  minSpan?: number;
+  /** Hold the axes steady (a drag is in progress). */
+  frozen?: boolean;
 }
 
 const W = 340;
+const H = 230;
+const PAD = { l: 40, r: 12, t: 16, b: 34 };
+const PW = W - PAD.l - PAD.r;
+const PH = H - PAD.t - PAD.b;
 
-function niceDomain(min: number, max: number): [number, number] {
-  if (min === max) return [min - 1, max + 1];
-  const pad = (max - min) * 0.08;
-  return [min - pad, max + pad];
+type Dom = [number, number];
+
+/** 1, 2 or 5 times a power of ten, giving about `target` intervals. */
+export function niceStep(span: number, target: number): number {
+  const raw = Math.max(span, 1e-9) / target;
+  const p = 10 ** Math.floor(Math.log10(raw));
+  const k = raw / p;
+  return (k <= 1 ? 1 : k <= 2 ? 2 : k <= 5 ? 5 : 10) * p;
 }
+
+/** Widen to round numbers and list the ticks between them. */
+export function niceAxis([lo, hi]: Dom, target: number): { dom: Dom; ticks: number[]; step: number } {
+  const step = niceStep(hi - lo, target);
+  const from = Math.floor(lo / step + 1e-9);
+  const to = Math.max(from + 1, Math.ceil(hi / step - 1e-9));
+  return { dom: [from * step, to * step], step, ticks: Array.from({ length: to - from + 1 }, (_, i) => (from + i) * step) };
+}
+
+const union = (a: Dom, b: Dom): Dom => [Math.min(a[0], b[0]), Math.max(a[1], b[1])];
+const real = (d: PlotPoint): d is { x: number; y: number } => d.y !== null && Number.isFinite(d.y) && Number.isFinite(d.x);
 
 export default function Plot({
-  data,
-  xLabel,
-  yLabel,
-  highlightIndex,
-  referenceY,
-  referenceLabel,
-  format = (y) => y.toFixed(2),
-  color = 'var(--accent)',
-  equalAspect = false,
-  height = 210,
+  data, before, xLabel, yLabel, highlightIndex, sagIndex, referenceY, referenceLabel,
+  format = (y) => y.toFixed(2), color = 'var(--accent)', equalAspect = false, flipX = false, minSpan = 0, frozen = false,
 }: Props) {
-  const H = height;
-  const padL = 44;
-  const padR = 14;
-  const padT = 14;
-  const padB = 34;
+  const held = useRef<{ x: Dom; y: Dom } | null>(null);
+  const pts = [...data, ...(before ?? [])].filter(real);
 
-  const { path, xDom, yDom, hx, hy } = useMemo(() => {
-    const valid = data.filter(
-      (d): d is { x: number; y: number } => d.y !== null && Number.isFinite(d.y),
-    );
-    if (valid.length === 0) {
-      return { path: '', xDom: [0, 1] as [number, number], yDom: [0, 1] as [number, number], hx: null as number | null, hy: null as number | null };
-    }
-    let xmin = Math.min(...valid.map((d) => d.x));
-    let xmax = Math.max(...valid.map((d) => d.x));
-    let ymin = Math.min(...valid.map((d) => d.y));
-    let ymax = Math.max(...valid.map((d) => d.y));
-    if (referenceY !== undefined) {
-      ymin = Math.min(ymin, referenceY);
-      ymax = Math.max(ymax, referenceY);
-    }
-    let xd = niceDomain(xmin, xmax);
-    let yd = niceDomain(ymin, ymax);
+  let x: Dom = pts.length ? [Math.min(...pts.map((d) => d.x)), Math.max(...pts.map((d) => d.x))] : [0, 1];
+  let y: Dom = pts.length ? [Math.min(...pts.map((d) => d.y)), Math.max(...pts.map((d) => d.y))] : [0, 1];
+  if (!equalAspect && x[0] >= 0) x = [0, x[1]];
+  if (referenceY !== undefined) y = union(y, [referenceY, referenceY]);
+  const short = minSpan - (y[1] - y[0]);
+  if (short > 0) y = [y[0] - short / 2, y[1] + short / 2];
+  if (frozen && held.current) { x = union(x, held.current.x); y = union(y, held.current.y); }
+  held.current = { x, y };
 
-    // Travel-style axes (all x ≥ 0) read more naturally anchored at zero rather
-    // than padded into negative numbers.
-    if (!equalAspect && xmin >= 0) xd[0] = 0;
+  let ax = niceAxis(x, 5);
+  let ay = niceAxis(y, 4);
+  if (equalAspect) {
+    // One scale for both axes; the spare width is split evenly.
+    const s = Math.min(PW / (ax.dom[1] - ax.dom[0]), PH / (ay.dom[1] - ay.dom[0]));
+    const mid = (ax.dom[0] + ax.dom[1]) / 2;
+    const dom: Dom = [mid - PW / s / 2, mid + PW / s / 2];
+    const step = ay.step;
+    const ticks: number[] = [];
+    for (let t = Math.ceil(dom[0] / step) * step; t <= dom[1]; t += step) ticks.push(t);
+    ax = { dom, step, ticks };
+    ay = { ...ay, dom: [ay.dom[0], ay.dom[0] + PH / s] };
+  }
 
-    if (equalAspect) {
-      // Match mm-per-pixel on both axes so the path isn't distorted.
-      const plotW = W - padL - padR;
-      const plotH = H - padT - padB;
-      const xr = xd[1] - xd[0];
-      const yr = yd[1] - yd[0];
-      const sx = plotW / xr;
-      const sy = plotH / yr;
-      const s = Math.min(sx, sy);
-      const cx = (xd[0] + xd[1]) / 2;
-      const cy = (yd[0] + yd[1]) / 2;
-      xd = [cx - plotW / s / 2, cx + plotW / s / 2];
-      yd = [cy - plotH / s / 2, cy + plotH / s / 2];
-    }
+  const fx = (v: number) => {
+    const t = (v - ax.dom[0]) / (ax.dom[1] - ax.dom[0]);
+    return PAD.l + (flipX ? 1 - t : t) * PW;
+  };
+  const fy = (v: number) => PAD.t + (1 - (v - ay.dom[0]) / (ay.dom[1] - ay.dom[0])) * PH;
+  // Break the line at gaps rather than bridging them with a made-up segment.
+  const path = (list: PlotPoint[]) => {
+    let pen = 'M';
+    return list.map((d) => {
+      if (!real(d)) { pen = 'M'; return ''; }
+      const s = `${pen}${fx(d.x).toFixed(1)},${fy(d.y).toFixed(1)}`;
+      pen = 'L';
+      return s;
+    }).join('');
+  };
+  const label = (v: number, step: number) => v.toFixed(Math.max(0, -Math.floor(Math.log10(step) + 1e-9))).replace(/^-0(\.0+)?$/, '0');
 
-    const sx = (x: number) => padL + ((x - xd[0]) / (xd[1] - xd[0])) * (W - padL - padR);
-    const sy = (y: number) => padT + (1 - (y - yd[0]) / (yd[1] - yd[0])) * (H - padT - padB);
-
-    const path = valid.map((d, i) => `${i === 0 ? 'M' : 'L'}${sx(d.x).toFixed(1)},${sy(d.y).toFixed(1)}`).join(' ');
-
-    let hx: number | null = null;
-    let hy: number | null = null;
-    if (highlightIndex !== undefined && data[highlightIndex] && Number.isFinite(data[highlightIndex].y)) {
-      hx = sx(data[highlightIndex].x);
-      hy = sy(data[highlightIndex].y as number);
-    }
-
-    return { path, xDom: xd, yDom: yd, hx, hy };
-  }, [data, referenceY, equalAspect, highlightIndex, H]);
-
-  const sx = (x: number) => padL + ((x - xDom[0]) / (xDom[1] - xDom[0])) * (W - padL - padR);
-  const sy = (y: number) => padT + (1 - (y - yDom[0]) / (yDom[1] - yDom[0])) * (H - padT - padB);
-
-  const xticks = [xDom[0], (xDom[0] + xDom[1]) / 2, xDom[1]];
-  const yticks = [yDom[0], (yDom[0] + yDom[1]) / 2, yDom[1]];
-
-  const highlightVal =
-    highlightIndex !== undefined && data[highlightIndex] && Number.isFinite(data[highlightIndex].y)
-      ? format(data[highlightIndex].y as number)
-      : null;
+  const at = (i?: number) => {
+    const d = i === undefined ? undefined : data[i];
+    return d && real(d) ? { x: fx(d.x), y: fy(d.y), v: d.y } : null;
+  };
+  const live = at(highlightIndex);
+  const sag = at(sagIndex);
 
   return (
-    <svg className="plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${yLabel} versus ${xLabel}`}>
-      {/* graph-paper grid at the tick lines */}
-      {xticks.map((t, i) => (
-        <line key={`gx${i}`} x1={sx(t)} y1={padT} x2={sx(t)} y2={H - padB} className="plot-grid" />
+    <svg className="plot" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${yLabel} against ${xLabel}${live ? `. Now ${format(live.v)}` : ''}`}>
+      {ax.ticks.map((t) => (
+        <g key={`x${t}`}>
+          <line x1={fx(t)} y1={PAD.t} x2={fx(t)} y2={H - PAD.b} className="plot-grid" />
+          <text x={fx(t)} y={H - PAD.b + 13} textAnchor="middle" className="tick">{label(t, ax.step)}</text>
+        </g>
       ))}
-      {yticks.map((t, i) => (
-        <line key={`gy${i}`} x1={padL} y1={sy(t)} x2={W - padR} y2={sy(t)} className="plot-grid" />
+      {ay.ticks.map((t) => (
+        <g key={`y${t}`}>
+          <line x1={PAD.l} y1={fy(t)} x2={W - PAD.r} y2={fy(t)} className={t === 0 ? 'axis' : 'plot-grid'} />
+          <text x={PAD.l - 6} y={fy(t) + 3.5} textAnchor="end" className="tick">{label(t, ay.step)}</text>
+        </g>
       ))}
-
-      {/* axes */}
-      <line x1={padL} y1={padT} x2={padL} y2={H - padB} className="axis" />
-      <line x1={padL} y1={H - padB} x2={W - padR} y2={H - padB} className="axis" />
-
-      {/* zero/baseline if in range */}
-      {yDom[0] < 0 && yDom[1] > 0 && (
-        <line x1={padL} y1={sy(0)} x2={W - padR} y2={sy(0)} className="axis-zero" />
-      )}
-
-      {/* reference line */}
       {referenceY !== undefined && (
         <>
-          <line x1={padL} y1={sy(referenceY)} x2={W - padR} y2={sy(referenceY)} className="axis-ref" />
-          {referenceLabel && (
-            <text x={W - padR} y={sy(referenceY) - 4} textAnchor="end" className="tick ref-label">{referenceLabel}</text>
-          )}
+          <line x1={PAD.l} y1={fy(referenceY)} x2={W - PAD.r} y2={fy(referenceY)} className="axis-ref" />
+          {referenceLabel && <text x={PAD.l + 4} y={fy(referenceY) - 4} className="tick ref-label">{referenceLabel}</text>}
         </>
       )}
 
-      {/* ticks */}
-      {xticks.map((t, i) => (
-        <text key={`x${i}`} x={sx(t)} y={H - padB + 16} textAnchor="middle" className="tick">{Math.round(t)}</text>
-      ))}
-      {yticks.map((t, i) => (
-        <text key={`y${i}`} x={padL - 6} y={sy(t) + 4} textAnchor="end" className="tick">{formatTick(t)}</text>
-      ))}
+      {sag && (equalAspect
+        ? <><circle cx={sag.x} cy={sag.y} r={4} className="plot-sag-dot" /><text x={sag.x + 8} y={sag.y + 3} className="tick sag-label">sag</text></>
+        : <><line x1={sag.x} y1={PAD.t} x2={sag.x} y2={H - PAD.b} className="plot-sag" /><text x={sag.x} y={PAD.t - 5} textAnchor="middle" className="tick sag-label">sag</text></>
+      )}
 
-      {/* the curve */}
-      {path && <path d={path} className="plot-line" style={{ stroke: color }} />}
-
-      {/* highlight */}
-      {hx !== null && hy !== null && (
+      {before && <path d={path(before)} className="plot-before" />}
+      <path d={path(data)} className="plot-line" style={{ stroke: color }} />
+      {live && (
         <>
-          <line x1={hx} y1={padT} x2={hx} y2={H - padB} className="plot-cursor" style={{ stroke: color }} />
-          <circle cx={hx} cy={hy} r={4.5} className="plot-dot" style={{ fill: color }} />
+          {!equalAspect && <line x1={live.x} y1={PAD.t} x2={live.x} y2={H - PAD.b} className="plot-cursor" style={{ stroke: color }} />}
+          <circle cx={live.x} cy={live.y} r={4.5} className="plot-dot" style={{ fill: color }} />
         </>
       )}
-
-      {/* labels */}
-      <text x={(padL + W - padR) / 2} y={H - 4} textAnchor="middle" className="axis-label">{xLabel}</text>
-      <text x={12} y={padT + 2} className="axis-label axis-label-y" transform={`rotate(-90 12 ${(padT + H - padB) / 2})`}>{yLabel}</text>
-
-      {highlightVal !== null && (
-        <text x={W - padR} y={padT + 10} textAnchor="end" className="plot-readout" style={{ fill: color }}>{highlightVal}</text>
-      )}
+      <text x={PAD.l + PW / 2} y={H - 5} textAnchor="middle" className="axis-label">{xLabel}</text>
     </svg>
   );
-}
-
-function formatTick(t: number): string {
-  if (Math.abs(t) >= 100) return Math.round(t).toString();
-  return (Math.round(t * 10) / 10).toString();
 }

@@ -15,11 +15,10 @@
   min-width: 0;
 }
 .stage-toolbar {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--s-3) var(--s-5) var(--s-1); gap: var(--s-4); flex-wrap: wrap;
+  display: flex; align-items: center; flex-wrap: wrap;
+  padding: var(--s-3) var(--s-5); gap: var(--s-3) var(--s-4);
 }
-.stage-toolbar .check { font-size: var(--t-tiny); font-family: var(--mono); letter-spacing: 0.04em; color: var(--graphite); }
-.stage-toolbar-right { display: flex; align-items: center; gap: var(--s-4); margin-left: auto; }
+.view-tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-3) var(--s-5); margin-left: auto; }
 
 .zoom-controls { display: inline-flex; border: 1px solid var(--hair-2); border-radius: var(--radius); overflow: hidden; }
 .zoom-btn {
@@ -29,40 +28,68 @@
 }
 .zoom-btn + .zoom-btn { border-left: 1px solid var(--hair-2); }
 .zoom-btn:hover { color: var(--ink); background: var(--raised); }
-.zoom-btn.fit { letter-spacing: 0.06em; }
+.zoom-btn.fit { font-family: var(--display); white-space: nowrap; }
+.zoom-btn.active { color: var(--ink); background: var(--raised); }
 
-/* ── First-run coach mark ──
-   Sits in the stage's flow directly above the animation bar, so it never covers
-   the drawing it's talking about. It retires on the first successful drag. */
-.hint {
-  display: flex; align-items: center; gap: var(--s-4);
-  margin: 0 var(--s-5); padding: 10px var(--s-4);
-  background: color-mix(in srgb, var(--oil) 10%, var(--bed));
-  border: 1px solid color-mix(in srgb, var(--oil) 42%, transparent);
+/* ── What to do next, above the drawing ── */
+.stage-hint {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--s-4);
+  margin: 0 var(--s-5) var(--s-2); padding: var(--s-2) var(--s-4); min-height: 36px;
+  font-size: var(--t-body); line-height: 1.4; color: var(--ink);
+  background: color-mix(in srgb, var(--tone) 12%, var(--bed)); border-left: 3px solid var(--tone);
   border-radius: var(--radius);
-  opacity: 0; transform: translateY(4px);
-  transition: opacity .35s ease, transform .35s ease;
 }
-.hint-in { opacity: 1; transform: none; }
-.hint-dot {
-  width: 9px; height: 9px; border-radius: 50%; flex: none;
-  background: var(--oil); box-shadow: 0 0 0 0 color-mix(in srgb, var(--oil) 70%, transparent);
-  animation: hint-pulse 2.2s ease-out infinite;
+.stage-hint.info { --tone: var(--blueprint); }
+.stage-hint.warn { --tone: var(--warn); }
+.stage-hint.bad { --tone: var(--invalid); }
+.stage-hint .link-btn { flex: none; }
+.stacked-only { display: none; }
+
+.stage-hint.over {
+  position: absolute; left: 0; bottom: 0; right: 0; margin: var(--s-3); pointer-events: none;
 }
-@keyframes hint-pulse {
-  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--oil) 60%, transparent); }
-  70%  { box-shadow: 0 0 0 9px transparent; }
-  100% { box-shadow: 0 0 0 0 transparent; }
+.linkage { min-width: 0; }
+
+.canvas-dock { position: relative; display: flex; flex-direction: column; min-height: 0; background: var(--vellum); }
+
+/* ── The drawing's title block ── */
+.title-strip {
+  display: flex; align-items: center; gap: var(--s-6);
+  padding: var(--s-2) var(--s-5); border-top: 1px solid var(--hair-2); min-height: 44px;
 }
-.hint-text { margin: 0; font-size: var(--t-small); color: var(--ink); line-height: 1.45; flex: 1; }
-.hint-text strong { color: var(--oil); font-weight: 600; }
-.hint-close {
-  flex: none; background: none; border: 1px solid var(--hair-2); color: var(--graphite);
-  font-family: var(--mono); font-size: var(--t-tiny); letter-spacing: 0.06em;
-  padding: 6px 11px; border-radius: var(--radius); min-height: 32px;
-  transition: color .15s, border-color .15s;
+.ts-name { display: flex; align-items: center; gap: var(--s-3); flex: 1 1 160px; min-width: 0; }
+.ts-name .name-input { flex: 0 1 auto; min-width: 60px; max-width: 300px; }
+.ts-source { flex: none; font-size: var(--t-small); color: var(--graphite); }
+.ts-cell { flex: none; display: flex; flex-direction: column; line-height: 1.25; }
+.ts-cell > span { font-size: var(--t-tiny); color: var(--graphite); }
+.ts-cell > b { font-family: var(--mono); font-size: var(--t-small); font-weight: 600; white-space: nowrap; }
+.tb-led { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: currentColor; }
+.tb-led.ok { color: var(--ok); }
+.tb-led.warn { color: var(--warn); }
+.tb-led.bad { color: var(--invalid); }
+.ts-stamp { flex: none; font-size: var(--t-small); color: var(--graphite); }
+.ts-stamp.edited { color: var(--oil); }
+
+/* ── Selected pivot, under the drawing. Fixed height on purpose. ── */
+.pivot-bar {
+  display: flex; align-items: center; gap: var(--s-4);
+  height: 54px; padding: 0 var(--s-5); border-top: 1px solid var(--hair-2);
 }
-.hint-close:hover { color: var(--ink); border-color: var(--graphite); }
+.pivot-bar select, .pivot-bar input {
+  background: var(--chassis); border: 1px solid var(--hair-2); border-radius: var(--radius);
+  height: 36px; padding: 0 var(--s-3); font-size: var(--t-body); color: var(--ink); min-width: 0;
+}
+.pivot-bar > select { flex: 0 1 190px; }
+.pb-num { display: flex; align-items: center; gap: var(--s-2); font-family: var(--mono); color: var(--graphite); font-size: var(--t-body); }
+.pb-num input { width: 78px; }
+.pb-nudge { display: flex; margin-left: auto; }
+.pb-nudge > * { border-radius: 0 !important; margin-left: -1px; }
+.pb-nudge button { width: 36px; height: 36px; background: var(--bed-2); border: 1px solid var(--hair-2); color: var(--ink); }
+.pb-nudge button:hover:not(:disabled) { background: var(--raised); }
+.pb-nudge button:disabled { color: var(--faint); opacity: 0.5; cursor: default; }
+.pb-hint { margin: 0; font-size: var(--t-body); color: var(--graphite); line-height: 1.35; }
+.pb-hint.fresh { color: var(--ink); }
+.pb-hint strong { color: var(--oil); font-weight: 600; }
 
 .panel { padding: var(--s-5); display: flex; flex-direction: column; gap: var(--s-5); background: var(--chassis); }
 
@@ -74,33 +101,69 @@
 .foot a { color: var(--c-leverage); text-decoration: none; }
 .foot a:hover { text-decoration: underline; }
 
-/* ── Desktop two-column ── */
-@media (min-width: 980px) {
+/* ── Side by side: wide screens, and phones held sideways ── */
+@media (min-width: 980px), (min-width: 640px) and (max-height: 500px) {
   /* The shell owns the viewport; the columns share what's left after the
      header, whatever height the header happens to be. */
   .app { height: 100dvh; min-height: 0; overflow: hidden; }
   .layout { flex-direction: row; }
-  .stage { flex: 1.5; border-bottom: none; border-right: 1px solid var(--hair-2); }
-  /* The SVG is the flexible row: it letterboxes inside whatever height is left
-     (viewBox + preserveAspectRatio do the fitting), so the toolbar and the
-     animation bar are never pushed off-screen. */
-  .linkage { flex: 1 1 auto; min-height: 0; height: 100%; }
-  .panel { flex: 1; max-width: 580px; overflow-y: auto; min-height: 0; }
+  .stage { flex: 1.6; border-bottom: none; border-right: 1px solid var(--hair-2); min-height: 0; }
+  /* The drawing is the flexible row, so the bars are never pushed off-screen. */
+  .canvas-dock { flex: 1 1 0; }
+  .linkage { flex: 1 1 0; min-height: 0; }
+  .panel { flex: 1; max-width: 540px; overflow-y: auto; min-height: 0; }
 }
-@media (min-width: 1500px) { .stage { flex: 1.75; } }
+@media (min-width: 640px) and (max-height: 500px) {
+  .stage { overflow-y: auto; }
+  .canvas-dock { flex: 1 0 230px; }
+  .panel { padding: var(--s-4); }
+  .pivot-bar { flex: none; }
+  .pivot-bar > select { flex: 0 1 130px; }
+  .pb-num input { width: 62px; }
+  .pivot-bar { gap: var(--s-3); padding: 0 var(--s-4); }
+  .title-strip { flex-wrap: wrap; }
+}
+@media (min-width: 1500px) { .stage { flex: 2; } }
 
-/* ── Handheld ──
-   Fingers, not cursors: every control clears the 44px target floor and the
-   canvas is capped so the readout is never a full scroll away. */
-@media (max-width: 979px) {
-  .stage-toolbar { padding: var(--s-3) var(--s-4) var(--s-2); gap: var(--s-2); }
-  .linkage { max-height: 52vh; }
-  .zoom-btn { min-width: var(--touch); min-height: var(--touch); font-size: var(--t-body); }
+/* ── Stacked: phones and small tablets ──
+   The drawing and its numbers stay pinned while everything else scrolls under
+   them, so the curve and the thing that shapes it are visible together. */
+@media (max-width: 979px) and (min-height: 501px), (max-width: 639px) {
+  .stage { display: contents; }
+  .canvas-dock {
+    position: sticky; top: 0; z-index: var(--z-sticky);
+    border-bottom: 1px solid var(--hair-2); box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  }
+  .linkage { height: 38dvh; min-height: 220px; }
+  /* Placing pivots is close work: give the photo the room. */
+  .tracing .linkage { height: 54dvh; }
+  /* Until there are pivots to place, only the photo and the choices matter. */
+  .at-layout .linkage { height: 30dvh; min-height: 0; }
+  .at-layout .canvas-dock { position: relative; }
+  .at-layout .view-tools, .at-layout .pivot-bar, .at-layout .title-strip,
+  .at-scale .pivot-bar, .at-scale .title-strip { display: none; }
+  .stage-toolbar { padding: var(--s-3) var(--s-4); gap: var(--s-3); }
+  /* Room for two lines always, so the photo stays put between steps. */
+  .stage-hint { margin: 0; border-radius: 0; font-size: 14px; min-height: 58px; }
+  .stage-hint.over { min-height: 0; bottom: 56px; padding: var(--s-1) var(--s-3); }
+  .stage-hint.over .advice { display: none; }
+  .stacked-only { display: block; margin: 0; }
+  .stage-hint .link-btn, .field .link-btn { min-height: var(--touch); }
+  .view-tools { margin-left: 0; width: 100%; justify-content: space-between; gap: var(--s-2); }
+  .zoom-btn { min-width: var(--touch); min-height: var(--touch); font-size: var(--t-small); padding: 0 7px; }
+  .pivot-bar { height: auto; min-height: 60px; padding: var(--s-3) var(--s-4); flex-wrap: wrap; gap: var(--s-3); }
+  /* 16px stops iOS zooming the page when a field takes focus. */
+  .pivot-bar select, .pivot-bar input { height: var(--touch); font-size: 16px; }
+  .pivot-bar > select { flex: 1 1 100%; }
+  .pb-num input { width: 84px; }
+  .pb-num { flex: 1; }
+  .pb-num input { flex: 1; }
+  .pb-nudge { width: 100%; }
+  .pb-nudge > * { flex: 1; height: var(--touch) !important; }
+  .pb-nudge button { font-size: 18px; }
+  .title-strip { flex-wrap: wrap; gap: var(--s-3) var(--s-6); padding: var(--s-3) var(--s-4); }
+  .ts-name { flex-basis: 100%; }
+  .ts-stamp { margin-left: auto; }
   .panel { padding: var(--s-4); gap: var(--s-4); }
   .foot { justify-content: center; text-align: center; }
-}
-
-@media (max-width: 560px) {
-  .stage-toolbar { justify-content: flex-start; }
-  .stage-toolbar-right { width: 100%; margin-left: 0; justify-content: space-between; }
 }

@@ -15,7 +15,7 @@
  * on realistic trail-bike numbers (~120–145 mm travel, leverage ~2.0–2.6).
  */
 
-import { type Design, type Link, type MetricInputs, type Point } from './model';
+import { defaultMetrics, type Design, type Link, type Point } from './model';
 import { recomputeEyeToEye } from './topology';
 
 function pt(id: string, name: string, x: number, y: number, fixed: boolean): Point {
@@ -24,19 +24,6 @@ function pt(id: string, name: string, x: number, y: number, fixed: boolean): Poi
 
 function link(id: string, a: string, b: string): Link {
   return { id, a, b };
-}
-
-/** Sensible defaults for the pedalling/braking inputs (a 29er trail bike). */
-function defaultMetrics(): MetricInputs {
-  return {
-    chainringTeeth: 32,
-    cogTeeth: 32,
-    cogHeight: 1050,
-    wheelbase: 1240,
-    rearTyreRadius: 367,
-    frontTyreRadius: 367,
-    touched: false,
-  };
 }
 
 /**
@@ -216,18 +203,14 @@ export function vitusSommet(): Design {
       wheelbase: 1255,
       rearTyreRadius: 367,
       frontTyreRadius: 367,
-      touched: true,
+      // Everything here is part of the estimate, so nothing is marked `known`.
     },
   });
 }
 
 /**
- * A clean, minimal single pivot to start a design from scratch. The solver and
- * model handle arbitrary topologies, but the UI edits an existing skeleton
- * (drag pivots, type coordinates) rather than adding/removing members — so a
- * "fresh" design starts from the simplest valid mechanism and is shaped from
- * there. (Adding/removing pivots and links to invent a brand-new topology is a
- * planned editor feature.)
+ * A clean, minimal single pivot to start a design from scratch: the simplest
+ * mechanism that moves. Build mode adds and removes pivots and bars from here.
  */
 export function newDesign(): Design {
   return finalize({

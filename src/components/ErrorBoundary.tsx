@@ -1,55 +1,42 @@
 /**
- * Last line of defence. Referential validation already rejects malformed designs
- * at load, but if anything still slips through and throws during render, we show
- * a calm recovery screen instead of a white page — and offer a one-click reset
- * that clears the saved session and any stale share link.
+ * Last line of defence. If something throws while drawing, show a calm recovery
+ * screen. Nothing here deletes the rider's work: a reset sets the saved design
+ * aside, and it can be downloaded first.
  */
 
 import { Component, type ReactNode } from 'react';
-import { STORAGE_KEY } from '../persistence/serialize';
+import { downloadText, rawLast, setLastAside } from '../persistence/serialize';
 
-interface Props {
-  children: ReactNode;
-}
-interface State {
-  error: Error | null;
-}
+interface State { error: Error | null }
 
-export default class ErrorBoundary extends Component<Props, State> {
+const reload = () => {
+  history.replaceState(null, '', location.pathname + location.search);
+  location.reload();
+};
+
+export default class ErrorBoundary extends Component<{ children: ReactNode }, State> {
   state: State = { error: null };
 
   static getDerivedStateFromError(error: Error): State {
     return { error };
   }
 
-  reset = () => {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
-    location.hash = '';
-    location.reload();
-  };
-
   render() {
-    if (this.state.error) {
-      return (
-        <div className="boundary">
-          <div className="boundary-card">
-            <h1>Something jammed</h1>
-            <p>
-              The design couldn't be drawn. This is usually a corrupt save or an
-              out-of-date share link.
-            </p>
-            <p className="boundary-detail">{this.state.error.message}</p>
-            <button className="btn btn-primary" onClick={this.reset}>
-              Reset to a working bike
-            </button>
+    if (!this.state.error) return this.props.children;
+    const saved = rawLast();
+    return (
+      <div className="boundary">
+        <div className="boundary-card" role="alert">
+          <h1>Something jammed</h1>
+          <p>The design couldn’t be drawn. Your last saved design is still in this browser.</p>
+          <p className="boundary-detail">{this.state.error.message}</p>
+          <div className="btn-row">
+            <button className="btn btn-primary" onClick={reload}>Try again</button>
+            {saved && <button className="btn" onClick={() => downloadText('rescued.kinematix.json', saved)}>Download my design</button>}
+            <button className="btn" onClick={() => { setLastAside(); reload(); }}>Start with a working bike</button>
           </div>
         </div>
-      );
-    }
-    return this.props.children;
+      </div>
+    );
   }
 }
