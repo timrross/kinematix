@@ -6,7 +6,6 @@
 
 import { useStore } from '../state/store';
 import type { Health } from '../kinematics/health';
-import type { Metrics } from '../kinematics/metrics';
 import TextField from './TextField';
 
 const SOURCE_WORD: Record<string, string> = {
@@ -14,7 +13,7 @@ const SOURCE_WORD: Record<string, string> = {
   trace: 'traced from photo', new: 'new', default: 'example',
 };
 
-export default function TitleStrip({ health, metrics }: { health: Health; metrics: Metrics | null }) {
+export default function TitleStrip({ health }: { health: Health }) {
   const name = useStore((s) => s.design.name);
   const design = useStore((s) => s.design);
   const origin = useStore((s) => s.origin);
@@ -32,7 +31,6 @@ export default function TitleStrip({ health, metrics }: { health: Health; metric
         <span className="ts-source">{SOURCE_WORD[origin.kind]}</span>
       </div>
       <div className="ts-cell"><span>Mechanism</span><b>{hinges.size <= 1 ? 'Single pivot' : 'Linkage'}</b></div>
-      <div className="ts-cell"><span>Travel</span><b>{metrics ? `${metrics.totalTravel.toFixed(0)} mm` : '—'}</b></div>
       <div className="ts-cell" title={`${health.title}. ${health.advice}`}>
         <span>State</span><b><i className={`tb-led ${health.kind}`} aria-hidden />{health.label}</b>
       </div>
@@ -40,7 +38,7 @@ export default function TitleStrip({ health, metrics }: { health: Health; metric
         className={`ts-stamp ${dirty ? 'edited' : ''}`}
         title={unsaved ? 'Opened from a link. It replaces your own last session only once you change something.' : 'Kept in this browser automatically. Use Save for a file you can move.'}
       >
-        {unsaved ? 'not kept yet' : dirty ? 'edited' : 'as loaded'}
+        {unsaved ? 'not saved yet' : dirty ? 'edited, saved here' : 'saved'}
       </span>
     </div>
   );

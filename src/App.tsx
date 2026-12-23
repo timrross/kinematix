@@ -146,7 +146,7 @@ export default function App() {
               sagPos={metrics && sweep.validTo > 0 ? metrics.sagIndex / sweep.validTo : null}
             />
           )}
-          <TitleStrip health={health} metrics={metrics} />
+          <TitleStrip health={health} />
         </section>
 
         <aside className="panel" aria-label="Numbers and settings">
