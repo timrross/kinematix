@@ -4,7 +4,7 @@ A free, browser-based playground for designing and *understanding* mountain-bike
 rear suspension. Drag a pivot, watch the leverage curve change in real time, and
 start to feel why suspension behaves the way it does.
 
-No account. No backend. Works on a phone. Works offline once loaded.
+No account. No backend. Works on a phone. Works offline after the first visit.
 
 **▶ Live demo: <https://timrross.github.io/kinematix/>**
 
@@ -27,23 +27,29 @@ No account. No backend. Works on a phone. Works offline once loaded.
   **reverse-engineered estimate** derived from a publicly-shared side-profile
   trace, not official manufacturer geometry; it's labelled as such in the app.
   Reassuringly, it converges across full travel and lands on realistic numbers
-  (~170 mm travel, ~90% anti-squat at sag), which is a nice real-world check on
+  (~170 mm travel, ~83% anti-squat at sag), which is a nice real-world check on
   the solver.
-- **Tune precisely** with snap-to-grid and numeric coordinate entry.
+- **Tune precisely**: type coordinates, nudge by 0.1, 1 or 5 mm, hold Shift to drag
+  at a fifth of the speed, or snap to a grid.
+- **See what changed**: the curve you started from stays on the plot as a dashed
+  line, and each key number shows its old value beside the new one.
+- **Trace a bike from a photo**, step by step. Pick the layout, give the
+  wheelbase, click both axles (which sets the scale and straightens a tilted
+  photo), then place each pivot under a magnifier. A final check compares the
+  result with the maker's published travel and chainstay. The photo never leaves
+  your browser. It's still an estimate: a photo has perspective error.
 - **Share your creation** with a link — the whole design rides along in the URL,
   no server involved — or save/load it as a JSON file. Your last session is
   auto-restored.
 - **Start fresh** with *New* (a clean single-pivot skeleton to shape from
-  scratch), or **import a trace**: *Load* also accepts
+  scratch), or **import a trace**: *Open* also accepts
   [BiKinematics](https://github.com/mark-bak/BiKinematics) side-profile traces
   and converts them automatically (units, axes, gearing and all), so any bike
   someone has digitised drops straight in as a — clearly-flagged — estimate.
 - **Build a whole new linkage** in *Build* mode — a distinct, blueprint-styled
   topology editor. Add and link pivots, assign roles (axle, bottom bracket,
-  shock), and watch a live degrees-of-freedom readout until you have a solvable
-  1-DOF mechanism, at which point the metrics light up. You can also **load a
-  bike photo and trace the pivots over it**, calibrating the scale against a
-  known length (the result is an estimate — photos have perspective error).
+  shock), and a plain-words check tells you whether it's floppy, locked, jamming
+  or working, and what to do about it.
   Undo/redo throughout (⌘/Ctrl-Z).
 
 ## The metrics, in plain English
@@ -55,7 +61,7 @@ No account. No backend. Works on a phone. Works offline once loaded.
 | **Axle path** | The route the rear axle takes as it moves up. A rearward path soaks up square-edged bumps. |
 | **Anti-squat** | How much the chain and linkage resist the bike squatting under power. ~100% stays level. |
 | **Anti-rise** | How much the linkage resists the rear settling/lifting when you brake. |
-| **Pedal kickback** | How much the pedals get tugged back as the suspension compresses and the chain has to stretch around the moving axle. |
+| **Pedal kickback** | How much the pedals get tugged back as the suspension compresses and the chain has to stretch around the moving axle. Includes the chain unwrapping from the sprocket, so it changes with the gear you're in. |
 
 ## How it works (the honest version)
 
@@ -95,13 +101,13 @@ This is a **playground for intuition, not a professional engineering tool.**
   definition, and the presets are checked to fall in the plausible band real
   bikes occupy.
 - **Anti-squat and anti-rise depend on rider/bike estimates** (centre-of-gravity
-  height, wheelbase, gearing). Until you edit those inputs, the UI flags these
-  two metrics as *estimates*.
+  height, wheelbase, gearing), and kickback on gearing. Each figure is marked as
+  a guess until you set or confirm it, and any curve that uses a guess says so.
 - Presets are **generic educational examples**, deliberately not branded bikes.
 
 ## Run it locally
 
-Requirements: Node 18+.
+Requirements: Node 20 or 22+ (CI uses 22).
 
 ```bash
 npm install
@@ -111,7 +117,7 @@ npm run dev        # http://localhost:5173
 Other scripts:
 
 ```bash
-npm test           # run the kinematics unit tests (Vitest)
+npm test           # unit and component tests (Vitest)
 npm run typecheck  # TypeScript, no emit
 npm run build      # production build to dist/
 npm run preview    # serve the production build locally
@@ -121,11 +127,11 @@ npm run preview    # serve the production build locally
 
 The build is fully static and uses a relative base path, so it drops onto any
 host with no per-host configuration. The whole app is a single small bundle
-(well under 200 kB, ~60 kB gzipped) so it loads fast on mobile data and runs
-offline once cached.
+(about 250 kB, 83 kB gzipped) so it loads fast on mobile data. A small
+hand-written service worker (`public/sw.js`) keeps it working offline.
 
 **GitHub Pages (automated, this repo).** A workflow at
-[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds the app and
+[`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) runs the tests, builds the app and
 publishes `dist/` to Pages on every push to `main` (and on manual *Run workflow*
 dispatch). One-time setup in the repo: **Settings → Pages → Build and deployment
 → Source → GitHub Actions**. After that, pushing to `main` deploys to
@@ -151,12 +157,15 @@ src/
     sweep.ts         Travel sweep with continuation + binding detection
     metrics.ts       Travel, leverage, progressivity, axle path, kickback, IC
     antisquat.ts     Anti-squat / anti-rise instant-force-centre construction
+    health.ts        Does it work, and if not, what to do about it
     presets.ts       Single pivot, Horst-link, short-link starter designs
     *.test.ts        Vitest unit tests
-  geometry/        World↔screen transform for the linkage view
+  geometry/        World↔screen transform; placing a photo from its two axles
   state/           Zustand store + derived (sweep/metrics) memo
-  persistence/     JSON save/load, URL-hash share, localStorage
-  components/      React + SVG UI (LinkageView, Plot, panels, controls)
+  persistence/     JSON save/load, URL-hash share, localStorage, photo (IndexedDB)
+  ui/              Photo reading, media-query hook
+  components/      React UI: plots, panels, guided trace, toolbar
+    canvas/          The drawing: gestures, viewport, markers, magnifier
 ```
 
 The `kinematics` module imports nothing from React on purpose: if the solver is
