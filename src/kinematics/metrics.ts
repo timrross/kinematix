@@ -5,10 +5,10 @@
  * Each metric has a plain-English one-liner (see EXPLAINERS) surfaced in the UI.
  */
 
-import type { Design } from './model';
+import { DEFAULT_SAG_PERCENT, type Design } from './model';
 import type { SweepResult, SweepFrame } from './sweep';
 import type { XY } from './solver';
-import { antiSquat, antiRise, type ChassisInputs } from './antisquat';
+import { antiSquat, antiRise, chainLine, levelGround, type ChassisInputs } from './antisquat';
 
 /** Half-inch chain pitch in mm — the standard bicycle chain pitch. */
 const CHAIN_PITCH = 12.7;
@@ -68,7 +68,9 @@ export interface Metrics {
   antiSquat: PercentPoint[];
   /** Anti-rise % across travel. */
   antiRise: PercentPoint[];
-  /** Anti-squat % at the sag point (~30% travel) — the headline single number. */
+  /** Frame index of the rider's sag point (30% of travel unless they set it). */
+  sagIndex: number;
+  /** Anti-squat % at the sag point — the headline single number. */
   antiSquatAtSag: number | null;
   /**
    * The two point ids whose rigid motion defines the instant centre (the axle
@@ -144,18 +146,21 @@ export function computeMetrics(sweep: SweepResult, design: Design): Metrics {
   // The front wheel is fixed to the front triangle, so its contact patch x is
   // constant — taken from the home (fully-extended) rear-axle position, NOT the
   // moving per-frame axle.
-  const frontContactX = axle0.x - design.metrics.wheelbase;
+  const { rearTyreRadius, frontTyreRadius } = design.metrics;
+  const frontAxle: XY = { x: axle0.x - design.metrics.wheelbase, y: frontTyreRadius };
 
   // Anti-squat / anti-rise reuse the per-frame instant centre.
   const antiSquatCurve: PercentPoint[] = [];
   const antiRiseCurve: PercentPoint[] = [];
   for (let i = 0; i < frames.length; i++) {
     const f = frames[i];
+    const level = levelGround(f.positions[design.axleId], rearTyreRadius, frontAxle, frontTyreRadius);
+    const ic = instantCentre[i].ic;
     const chassis: ChassisInputs = {
-      bb: f.positions[design.bbId],
-      rearAxle: f.positions[design.axleId],
-      ic: instantCentre[i].ic,
-      frontContactX,
+      bb: level(f.positions[design.bbId]),
+      rearAxle: level(f.positions[design.axleId]),
+      ic: ic && level(ic),
+      frontContactX: 0,
       cogHeight: design.metrics.cogHeight,
       chainringTeeth: design.metrics.chainringTeeth,
       cogTeeth: design.metrics.cogTeeth,
@@ -164,8 +169,7 @@ export function computeMetrics(sweep: SweepResult, design: Design): Metrics {
     antiRiseCurve.push({ travel: travel[i], percent: antiRise(chassis) });
   }
 
-  // Headline anti-squat is taken at ~30% travel (typical sag).
-  const sagIndex = sagIndexFor(travel, totalTravel);
+  const sagIndex = sagIndexFor(travel, totalTravel, design.metrics.sagPercent ?? DEFAULT_SAG_PERCENT);
   const antiSquatAtSag = antiSquatCurve[sagIndex]?.percent ?? null;
 
   return {
@@ -178,14 +182,15 @@ export function computeMetrics(sweep: SweepResult, design: Design): Metrics {
     instantCentre,
     antiSquat: antiSquatCurve,
     antiRise: antiRiseCurve,
+    sagIndex,
     antiSquatAtSag,
     carrierRefs,
   };
 }
 
-/** Index of the frame nearest 30% of total travel (typical sag point). */
-function sagIndexFor(travel: number[], total: number): number {
-  const target = 0.3 * total;
+/** Index of the frame nearest `percent` of total travel. */
+function sagIndexFor(travel: number[], total: number, percent: number): number {
+  const target = (percent / 100) * total;
   let best = 0;
   let bestErr = Infinity;
   for (let i = 0; i < travel.length; i++) {
@@ -199,42 +204,39 @@ function sagIndexFor(travel: number[], total: number): number {
 }
 
 /**
- * Pedal kickback: as the suspension compresses, the straight-line distance from
- * the chainring (bottom bracket) to the rear cog (axle) changes — "chain
- * growth". A taut chain converts that length change into crank rotation. We
- * report the rotation relative to the fully-extended state, in degrees.
+ * Pedal kickback: crank rotation forced by the chain as the suspension
+ * compresses with the rear wheel not turning. Two things use up chain:
  *
- * Crank rotation = chain growth / chainring pitch radius. The chainring pitch
- * radius is set by its tooth count and the chain pitch.
+ *  1. the straight upper run gets longer (chain growth), and
+ *  2. that run swings round as the axle rises, so it wraps further onto the
+ *     sprocket and unwraps from the chainring. The net take-up is
+ *     (sprocket radius - chainring radius) x swing angle.
+ *
+ * The second term is why kickback is worst in the easiest gears; it vanishes
+ * only when the two are the same size. Degrees relative to full extension.
  */
 function computeKickback(
   frames: SweepFrame[],
   design: Design,
   travel: number[],
 ): KickbackPoint[] {
-  const bb = frames[0].positions[design.bbId];
   const cogRadius = (design.metrics.cogTeeth * CHAIN_PITCH) / (2 * Math.PI);
   const ringRadius = (design.metrics.chainringTeeth * CHAIN_PITCH) / (2 * Math.PI);
 
-  // Effective chain length engaged ≈ centre distance minus the wrap geometry.
-  // For kickback we care about the *change* in the taut top run, which to first
-  // order equals the change in centre-to-centre distance corrected for the
-  // sprocket radii. Using the chord between the tangent points keeps it stable.
-  function topRun(axle: XY): number {
-    const cx = axle.x - bb.x;
-    const cy = axle.y - bb.y;
-    const c = Math.hypot(cx, cy);
-    // Length of the external-tangent segment between two circles (top run).
-    const dr = ringRadius - cogRadius;
-    const seg = Math.sqrt(Math.max(0, c * c - dr * dr));
-    return seg;
-  }
-
-  const run0 = topRun(frames[0].positions[design.axleId]);
+  let run0 = 0;
+  let angle0 = 0;
+  let last = 0;
   return frames.map((f, i) => {
-    const growth = topRun(f.positions[design.axleId]) - run0;
-    const degrees = (growth / ringRadius) * (180 / Math.PI);
-    return { travel: travel[i], degrees };
+    const bb = f.positions[design.bbId];
+    const line = chainLine(bb, f.positions[design.axleId], ringRadius, cogRadius);
+    if (line) {
+      const run = Math.hypot(line.q.x - line.p.x, line.q.y - line.p.y);
+      const angle = Math.atan2(line.p.y - bb.y, line.p.x - bb.x);
+      if (i === 0) { run0 = run; angle0 = angle; }
+      const takeUp = run - run0 + (cogRadius - ringRadius) * (angle - angle0);
+      last = (takeUp / ringRadius) * (180 / Math.PI);
+    }
+    return { travel: travel[i], degrees: last };
   });
 }
 

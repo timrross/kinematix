@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { singlePivot, horstLink, shortLink } from './presets';
+import { singlePivot, horstLink, shortLink, vitusSommet } from './presets';
 import { solveSweep } from './sweep';
 import { computeMetrics, lineIntersection, carrierRefIds, derivative } from './metrics';
 import { distance } from './model';
@@ -92,6 +92,62 @@ describe('metrics — pedal kickback', () => {
       const expectedDeg = (growth / ringRadius) * (180 / Math.PI);
       expect(m.kickback[idx].degrees).toBeCloseTo(expectedDeg, 6);
     }
+  });
+});
+
+describe('metrics — pedal kickback with unequal sprockets', () => {
+  /**
+   * Measure the chain directly instead of using the code's formula: pin it to a
+   * tooth at the back of a sprocket that can't turn, run it over the top, along
+   * the straight and round the front of the chainring. Whatever extra length that
+   * path needs has to come from the cranks.
+   */
+  function chainNeeded(bb: { x: number; y: number }, axle: { x: number; y: number }, ring: number, cog: number) {
+    // Find the upper tangent by bisection: the direction in which both circles
+    // reach equally far.
+    const gap = (phi: number) =>
+      (axle.x - bb.x) * Math.cos(phi) + (axle.y - bb.y) * Math.sin(phi) + cog - ring;
+    let lo = 0;
+    let hi = Math.PI;
+    for (let i = 0; i < 80; i++) {
+      const mid = (lo + hi) / 2;
+      if (gap(mid) > 0) lo = mid; else hi = mid;
+    }
+    const phi = (lo + hi) / 2;
+    const run = Math.hypot(
+      axle.x + cog * Math.cos(phi) - bb.x - ring * Math.cos(phi),
+      axle.y + cog * Math.sin(phi) - bb.y - ring * Math.sin(phi),
+    );
+    return cog * phi + run + ring * (Math.PI - phi);
+  }
+
+  for (const [ringT, cogT] of [[30, 52], [32, 10], [32, 32]]) {
+    it(`matches a direct measurement of the chain path (${ringT}/${cogT})`, () => {
+      const d = vitusSommet();
+      d.metrics.chainringTeeth = ringT;
+      d.metrics.cogTeeth = cogT;
+      const sweep = solveSweep(d, 150);
+      const m = computeMetrics(sweep, d);
+      const ring = (ringT * 12.7) / (2 * Math.PI);
+      const cog = (cogT * 12.7) / (2 * Math.PI);
+      const need = (i: number) =>
+        chainNeeded(sweep.frames[i].positions[d.bbId], sweep.frames[i].positions[d.axleId], ring, cog);
+      for (const i of [30, 90, 150]) {
+        const expected = ((need(i) - need(0)) / ring) * (180 / Math.PI);
+        expect(m.kickback[i].degrees).toBeCloseTo(expected, 6);
+      }
+    });
+  }
+
+  it('is worst in the easiest gear', () => {
+    const at = (cogTeeth: number) => {
+      const d = vitusSommet();
+      d.metrics.cogTeeth = cogTeeth;
+      const k = computeMetrics(solveSweep(d, 150), d).kickback;
+      return k[k.length - 1].degrees;
+    };
+    expect(at(52)).toBeGreaterThan(at(32) + 5);
+    expect(at(32)).toBeGreaterThan(at(10) + 5);
   });
 });
 

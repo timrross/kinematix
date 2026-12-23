@@ -76,12 +76,16 @@ export interface MetricInputs {
   rearTyreRadius: number;
   /** Front tyre radius, mm. */
   frontTyreRadius: number;
+  /** Sag as a percentage of travel: where the headline numbers are read. */
+  sagPercent?: number;
   /**
    * Whether the user has adjusted these from the preset defaults. When false,
    * the UI flags anti-squat / anti-rise as estimates.
    */
   touched: boolean;
 }
+
+export const DEFAULT_SAG_PERCENT = 30;
 
 export interface Design {
   /** Schema version, for forward-compatible save files / share links. */

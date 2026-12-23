@@ -29,7 +29,7 @@
  * modify it). Anti-rise % is then the height of that line at the front-axle
  * vertical, divided by the CoG height.
  *
- * Coordinates: ground at y = 0, +x rearward. See model.ts.
+ * Coordinates: ground at y = 0, +x rearward. See model.ts and `levelGround`.
  */
 
 import type { XY } from './solver';
@@ -37,6 +37,35 @@ import type { XY } from './solver';
 /** Half-inch chain pitch in mm. */
 const CHAIN_PITCH = 12.7;
 
+/**
+ * The sweep holds the front triangle still and lifts the rear wheel, so once the
+ * bike is into its travel the real ground is no longer y = 0: it tilts, running
+ * under both tyres. Everything in this file is defined relative to that ground,
+ * so points must be moved into a frame where it is level first.
+ *
+ * Returns that mapping. In the new frame the ground is y = 0, +x is still
+ * rearward, and the front contact patch is the origin.
+ */
+export function levelGround(
+  rearAxle: XY, rearRadius: number, frontAxle: XY, frontRadius: number,
+): (p: XY) => XY {
+  const dx = rearAxle.x - frontAxle.x;
+  const dy = rearAxle.y - frontAxle.y;
+  const span = Math.hypot(dx, dy) || 1;
+  // The ground is the common lower tangent of the two tyres. On level ground the
+  // line of centres climbs by asin((Rr - Rf) / span); the rest is the tilt.
+  const ratio = Math.max(-1, Math.min(1, (rearRadius - frontRadius) / span));
+  const tilt = Math.atan2(dy, dx) - Math.asin(ratio);
+  const c = Math.cos(tilt);
+  const s = Math.sin(tilt);
+  return (p) => {
+    const x = p.x - frontAxle.x;
+    const y = p.y - frontAxle.y;
+    return { x: x * c + y * s, y: -x * s + y * c + frontRadius };
+  };
+}
+
+/** All coordinates are in the level-ground frame (see `levelGround`). */
 export interface ChassisInputs {
   /** Chainring centre (bottom bracket), solved position. */
   bb: XY;
@@ -44,21 +73,12 @@ export interface ChassisInputs {
   rearAxle: XY;
   /** Instant centre of the rear carrier relative to the frame at this frame. */
   ic: XY | null;
-  /**
-   * Horizontal position of the front-axle vertical, in world mm. The front wheel
-   * is fixed to the front triangle, so this is constant across travel — it is
-   * the home rear-axle x minus the wheelbase, NOT the moving per-frame axle.
-   */
+  /** Horizontal position of the front-axle vertical. */
   frontContactX: number;
   cogHeight: number;
   chainringTeeth: number;
   cogTeeth: number;
 }
-
-// Note: tyre radii do not enter this construction. The rear contact patch is the
-// ground point directly below the (solved) axle, and the anti-squat line height
-// is sampled at the front-axle *x* and divided by CoG height; the front wheel's
-// radius never appears. Tyre radii are used only for drawing the wheels.
 
 function pitchRadius(teeth: number): number {
   return (teeth * CHAIN_PITCH) / (2 * Math.PI);

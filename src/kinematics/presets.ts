@@ -176,7 +176,7 @@ export function shortLink(): Design {
  * convention, and grounding the rear axle at the 29" tyre radius. It is not
  * official manufacturer data and is not affiliated with or endorsed by Vitus.
  * In our solver it converges across full travel and lands on realistic numbers
- * (~170 mm travel, leverage ~3.3→2.4, ~90% anti-squat at sag), which is a nice
+ * (~170 mm travel, leverage ~3.3→2.4, ~83% anti-squat at sag), which is a nice
  * real-world cross-check of the whole pipeline.
  */
 export function vitusSommet(): Design {

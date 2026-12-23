@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { antiSquat, antiRise, chainLine, type ChassisInputs } from './antisquat';
-import { horstLink, singlePivot, shortLink } from './presets';
+import { antiSquat, antiRise, chainLine, levelGround, type ChassisInputs } from './antisquat';
+import { horstLink, singlePivot, shortLink, vitusSommet } from './presets';
 import { solveSweep } from './sweep';
 import { computeMetrics } from './metrics';
 
@@ -80,6 +80,55 @@ describe('anti-squat — validated against the documented construction', () => {
     const a1 = antiSquat(rig(1000, 1200))!;
     const a2 = antiSquat(rig(2000, 1200))!;
     expect(a2).toBeCloseTo(a1 / 2, 6);
+  });
+});
+
+describe('anti-squat — measured from the real ground, not the drawing', () => {
+  const Rr = 350;
+  const Rf = 367;
+  const spin = (p: { x: number; y: number }, a: number) => ({
+    x: p.x * Math.cos(a) - p.y * Math.sin(a),
+    y: p.x * Math.sin(a) + p.y * Math.cos(a),
+  });
+
+  it('puts both tyres on y = 0 however far the rear wheel has risen', () => {
+    for (const rise of [0, 60, 170]) {
+      const front = { x: -800, y: Rf };
+      const rear = { x: 440, y: Rr + rise };
+      const level = levelGround(rear, Rr, front, Rf);
+      expect(level(rear).y).toBeCloseTo(Rr, 9);
+      expect(level(front).x).toBeCloseTo(0, 9);
+      expect(level(front).y).toBeCloseTo(Rf, 9);
+      // A rigid move: distances survive it.
+      const [a, b] = [level(rear), level(front)];
+      expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeCloseTo(Math.hypot(1240, Rr + rise - Rf), 9);
+    }
+  });
+
+  it('gives the same answer whichever way the page is turned', () => {
+    const bike = { bb: { x: 0, y: 340 }, rearAxle: { x: 440, y: 420 }, ic: { x: -300, y: 460 }, front: { x: -800, y: Rf } };
+    const answer = (turn: number) => {
+      const front = spin(bike.front, turn);
+      const rearAxle = spin(bike.rearAxle, turn);
+      const level = levelGround(rearAxle, Rr, front, Rf);
+      const c: ChassisInputs = {
+        bb: level(spin(bike.bb, turn)), rearAxle: level(rearAxle), ic: level(spin(bike.ic, turn)),
+        frontContactX: 0, cogHeight: 1050, chainringTeeth: 32, cogTeeth: 24,
+      };
+      return [antiSquat(c)!, antiRise(c)!];
+    };
+    for (const turn of [0.05, -0.12]) {
+      expect(answer(turn)[0]).toBeCloseTo(answer(0)[0], 6);
+      expect(answer(turn)[1]).toBeCloseTo(answer(0)[1], 6);
+    }
+  });
+
+  it('applies through the travel, not just at full extension', () => {
+    const d = vitusSommet();
+    const m = computeMetrics(solveSweep(d, 150), d);
+    expect(m.antiSquat[0].percent!).toBeCloseTo(98.5, 0);
+    expect(m.antiSquatAtSag!).toBeCloseTo(82.6, 0);
+    expect(m.antiSquat[150].percent!).toBeCloseTo(51.3, 0);
   });
 });
 
